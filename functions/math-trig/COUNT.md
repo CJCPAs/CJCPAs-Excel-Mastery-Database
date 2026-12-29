@@ -57,9 +57,9 @@ A single number representing how many numeric values were found.
 ### Example 3: Count with Mixed Arguments
 **Formula:** `=COUNT(1, 2, "three", 4, TRUE)`
 
-**Result:** `3`
+**Result:** `4`
 
-**Explanation:** Counts only 1, 2, and 4. Text "three" and logical TRUE are not counted as numbers.
+**Explanation:** Counts 1, 2, 4, and TRUE. A logical value typed directly into the argument list is counted; the text "three" is not. TRUE sitting in a *referenced cell* is not counted.
 
 ---
 
@@ -101,13 +101,13 @@ A single number representing how many numeric values were found.
 |-------|-------|-----|
 | 0 when expecting count | Numbers stored as text | Convert to numbers using VALUE() or Text to Columns |
 | Unexpected count | Dates/times are counted | Dates are numbers in Excel, so they're counted |
-| Too high count | Hidden cells included | COUNT includes hidden rows/columns |
+| Too high count | Hidden cells included | COUNT includes hidden rows/columns. Use `SUBTOTAL(2,...)` for filtered lists or `SUBTOTAL(102,...)` to skip manually hidden rows too |
 
 ## Pro Tips
 
 - **Dates are numbers:** Excel stores dates as numbers, so COUNT will include dates
-- **Logical values in cells aren't counted:** TRUE/FALSE in cells aren't counted, but in array formulas they may be treated as 1/0
-- **Quick count:** Select a range and look at the status bar - it shows "Count" for selected values
+- **Logical values in cells aren't counted:** TRUE/FALSE in cells aren't counted, but TRUE/FALSE typed directly as an argument is
+- **Quick count:** Select a range and look at the status bar - "Count" there is all non-empty cells (like COUNTA). Right-click the status bar and turn on "Numerical Count" for the COUNT equivalent
 - **Difference between functions:**
   - COUNT = counts numbers only
   - COUNTA = counts non-empty cells (any content)
@@ -117,14 +117,14 @@ A single number representing how many numeric values were found.
 
 | Function | When to Use Instead |
 |----------|-------------------|
-| [COUNTA](../statistical/COUNTA.md) | When you want to count any non-empty cell (including text) |
-| [COUNTBLANK](../statistical/COUNTBLANK.md) | When you want to count empty cells |
-| [COUNTIF](../statistical/COUNTIF.md) | When you want to count cells meeting a condition |
-| [COUNTIFS](../statistical/COUNTIFS.md) | When you have multiple conditions |
-| [ROWS](../lookup-reference/ROWS.md) | When you want to count rows in a range (regardless of content) |
+| [COUNTA](../../01-Functions/Statistical/README.md#count-counta-countblank) | When you want to count any non-empty cell (including text) |
+| [COUNTBLANK](../../01-Functions/Statistical/README.md#count-counta-countblank) | When you want to count empty cells |
+| [COUNTIF](../../01-Functions/Math-Trigonometry/README.md#countif) | When you want to count cells meeting a condition |
+| [COUNTIFS](../../01-Functions/Math-Trigonometry/README.md#countifs) | When you have multiple conditions |
+| [ROWS](../../01-Functions/Lookup-Reference/README.md#rows--columns) | When you want to count rows in a range (regardless of content) |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

@@ -1,6 +1,6 @@
 # ⌨️ Excel Keyboard Shortcuts - Complete Master Guide
 
-> **Work faster and smarter with comprehensive keyboard shortcuts for Windows and Mac**
+> **Keyboard shortcuts for Windows and Mac.** US keyboard layout. Mac keys vary with macOS settings and Excel version, so test them; Microsoft keeps the [official list](https://support.microsoft.com/en-us/accessibility/excel/keyboard-shortcuts-in-excel).
 
 ## 📋 Table of Contents
 
@@ -71,12 +71,12 @@
 |--------|---------|-----|
 | Select entire column | **Ctrl + Space** | **Ctrl + Space** |
 | Select entire row | **Shift + Space** | **Shift + Space** |
-| Select entire worksheet | **Ctrl + A** | **⌘ + A** |
+| Select current region; press again for the entire worksheet | **Ctrl + A** | **⌘ + A** |
 | Select all cells with formulas | **Ctrl + G** → Special → Formulas | **Ctrl + G** → Special → Formulas |
-| Select current region | **Ctrl + Shift + * (asterisk)** | **Ctrl + Shift + Space** |
+| Select current region | **Ctrl + Shift + * (asterisk)** | **⌘ + A** |
 | Select array | **Ctrl + /** | **Ctrl + /** |
 | Select cells with differences (row) | **Ctrl + \\** | **Ctrl + \\** |
-| Select cells with differences (column) | **Ctrl + Shift + |** | **Ctrl + Shift + |** |
+| Select cells with differences (column) | **Ctrl + Shift + \|** | **Ctrl + Shift + \|** |
 
 ### Toggle Selection Mode
 
@@ -84,7 +84,6 @@
 |--------|---------|-----|
 | Extend mode (F8) | **F8** (then arrows) | **Fn + F8** |
 | Add to selection mode | **Shift + F8** | **Fn + Shift + F8** |
-| Column/Row selection mode | **Ctrl + Shift + F8** | **Fn + Ctrl + Shift + F8** |
 
 ---
 
@@ -100,7 +99,7 @@
 | Enter and move right | **Tab** | **Tab** |
 | Enter and move left | **Shift + Tab** | **Shift + Tab** |
 | Cancel entry | **Esc** | **Esc** |
-| Delete character to right | **Delete** | **Delete** or **Fn + Delete** |
+| Delete character to right (while editing) | **Delete** | **Fn + Delete** |
 | Delete character to left | **Backspace** | **Delete** |
 | Delete to end of line | **Ctrl + Delete** | **Ctrl + Fn + Delete** |
 
@@ -112,6 +111,7 @@
 | Cut | **Ctrl + X** | **⌘ + X** |
 | Paste | **Ctrl + V** | **⌘ + V** |
 | Paste Special | **Ctrl + Alt + V** | **⌘ + Ctrl + V** |
+| Paste values only (Microsoft 365) | **Ctrl + Shift + V** | **⌘ + Shift + V** |
 | Copy from cell above | **Ctrl + D** (fill down) | **⌘ + D** |
 | Copy from cell to left | **Ctrl + R** (fill right) | **⌘ + R** |
 | Flash Fill | **Ctrl + E** | **⌘ + E** |
@@ -138,7 +138,8 @@
 
 | Action | Windows | Mac |
 |--------|---------|-----|
-| Edit cell comment | **Shift + F2** | **Fn + Shift + F2** |
+| Insert or edit a **note** | **Shift + F2** | **Fn + Shift + F2** |
+| New threaded **comment** or reply (Microsoft 365) | **Ctrl + Shift + F2** | See ribbon: Review → New Comment |
 | Fill down | **Ctrl + D** | **⌘ + D** |
 | Fill right | **Ctrl + R** | **⌘ + R** |
 | Find | **Ctrl + F** | **⌘ + F** |
@@ -202,7 +203,7 @@
 | Calculate all worksheets | **F9** | **Fn + F9** |
 | Calculate active worksheet | **Shift + F9** | **Fn + Shift + F9** |
 | Force calculate | **Ctrl + Alt + F9** | **⌘ + Fn + Alt + F9** |
-| Check dependent formulas | **Ctrl + Alt + Shift + F9** | N/A |
+| Recheck dependent formulas, then calculate everything | **Ctrl + Alt + Shift + F9** | N/A |
 
 ### Formula Navigation
 
@@ -211,8 +212,8 @@
 | Display formulas | **Ctrl + `** | **Ctrl + `** |
 | Insert function | **Shift + F3** | **Fn + Shift + F3** |
 | Insert AutoSum | **Alt + =** | **⌘ + Shift + T** |
-| Trace precedents | **Ctrl + [** | **Ctrl + [** |
-| Trace dependents | **Ctrl + ]** | **Ctrl + ]** |
+| Select direct precedents (no arrows; use Formulas → Trace Precedents for arrows) | **Ctrl + [** | **Ctrl + [** |
+| Select direct dependents (no arrows) | **Ctrl + ]** | **Ctrl + ]** |
 
 ### Cell References
 
@@ -248,7 +249,7 @@
 | Hide rows | **Ctrl + 9** | **Ctrl + 9** |
 | Hide columns | **Ctrl + 0** | **Ctrl + 0** |
 | Unhide rows | **Ctrl + Shift + 9** | **Ctrl + Shift + 9** |
-| Unhide columns | **Ctrl + Shift + 0** | **Ctrl + Shift + 0** |
+| Unhide columns | **Ctrl + Shift + 0** (blocked on some Windows setups; use **Alt + H, O, U, L**) | **Ctrl + Shift + 0** |
 
 ### Sorting & Filtering
 
@@ -277,7 +278,7 @@
 | New workbook | **Ctrl + N** | **⌘ + N** |
 | Open workbook | **Ctrl + O** | **⌘ + O** |
 | Save | **Ctrl + S** | **⌘ + S** |
-| Save As | **F12** or **Ctrl + Shift + S** | **⌘ + Shift + S** |
+| Save As | **F12** | **⌘ + Shift + S** |
 | Close workbook | **Ctrl + W** or **Ctrl + F4** | **⌘ + W** |
 | Close Excel | **Alt + F4** | **⌘ + Q** |
 | Print | **Ctrl + P** | **⌘ + P** |
@@ -293,6 +294,7 @@
 | Minimize window | **Ctrl + F9** | **⌘ + M** |
 | Split window | **Alt + W, S** | N/A |
 | Freeze panes | **Alt + W, F, F** | N/A (use Ribbon) |
+| Focus Cell: highlight active row and column (Microsoft 365) | **Alt + W, E, F** | N/A (View → Focus Cell) |
 
 ### Sheet Management
 
@@ -302,7 +304,10 @@
 | Delete worksheet | **Alt + E, L** | N/A (right-click) |
 | Rename worksheet | **Alt + H, O, R** | N/A (double-click) |
 | Move/copy worksheet | **Alt + E, M** | N/A (right-click) |
-| Select all sheets | **Ctrl + Click** tabs | **⌘ + Click** tabs |
+| Group (select) several sheets | **Ctrl + Click** tabs | **⌘ + Click** tabs |
+| Select all sheets | Right-click a tab → Select All Sheets | Right-click a tab → Select All Sheets |
+
+**Caution:** while sheets are grouped, whatever you type, delete, or format changes **every** selected sheet. Click a single unselected tab, or right-click → Ungroup Sheets, when finished. Deleting a worksheet cannot be undone.
 
 ---
 
@@ -329,7 +334,8 @@
 
 | Combination | Windows | Action |
 |-------------|---------|--------|
-| **Shift + F2** | Shift + F2 | Insert/edit comment |
+| **Shift + F2** | Shift + F2 | Insert/edit note |
+| **Ctrl + Shift + F2** | Ctrl + Shift + F2 | Insert/reply to threaded comment (365) |
 | **Shift + F3** | Shift + F3 | Insert function |
 | **Ctrl + F3** | Ctrl + F3 | Name Manager |
 | **Ctrl + F4** | Ctrl + F4 | Close workbook |
@@ -372,7 +378,7 @@ Press **Alt** to show key tips, then press the letter(s):
 | Conditional Formatting | **Alt + H, L** |
 | Insert Column Chart | **Alt + N, C** |
 | Insert Function | **Alt + M, F** |
-| Sort & Filter | **Alt + A, S** |
+| Sort dialog | **Alt + A, S, S** |
 | Remove Duplicates | **Alt + A, M** |
 
 ---
@@ -408,7 +414,7 @@ Press **Alt** to show key tips, then press the letter(s):
 
 ### Select Visible Cells Only
 1. Select range (including hidden cells)
-2. **Alt + ;** (Windows) - Select visible cells only
+2. **Alt + ;** (Windows) or **⌘ + Shift + \*** (Mac) - Select visible cells only
 
 ### Custom Shortcuts
 **Quick Access Toolbar:**
@@ -441,7 +447,7 @@ Press **Alt** to show key tips, then press the letter(s):
 5. **Ctrl + Space / Ctrl + Space** - Select column
 6. **Shift + Space / Shift + Space** - Select row
 7. **Ctrl + Page Down/Up** - Switch sheets
-8. **Alt + Enter** - New line in cell
+8. **Alt + Enter / Ctrl + Option + Return** - New line in cell
 9. **Ctrl + ;** - Insert date
 10. **Ctrl + Shift + ;** - Insert time
 
@@ -476,10 +482,10 @@ Press **Alt** to show key tips, then press the letter(s):
 **Insert Table:** Ctrl/⌘ + T  
 **Toggle Filter:** Ctrl + Shift + L (⌘ + Shift + F on Mac)  
 **AutoSum:** Alt + = (⌘ + Shift + T on Mac)  
-**New Line in Cell:** Alt + Enter  
+**New Line in Cell:** Alt + Enter (Ctrl + Option + Return on Mac)  
 **Fill Down:** Ctrl/⌘ + D  
 **Absolute Reference:** F4 (⌘ + T on Mac)  
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

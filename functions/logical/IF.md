@@ -14,7 +14,7 @@ Makes a decision: checks if something is true, and returns one value if yes, a d
 |----------|-----------|-------------|
 | logical_test | Yes | A condition that evaluates to TRUE or FALSE |
 | value_if_true | Yes | What to return if the condition is TRUE |
-| value_if_false | No | What to return if FALSE (default: FALSE or 0) |
+| value_if_false | No | What to return if FALSE (FALSE if omitted; 0 if you leave a trailing comma, as in `=IF(A1>5,"Yes",)`) |
 
 ## Returns
 Either value_if_true or value_if_false, depending on the test result.
@@ -138,7 +138,8 @@ Either value_if_true or value_if_false, depending on the test result.
 | Error | Cause | Fix |
 |-------|-------|-----|
 | Formula shows as text | Cell formatted as text | Format cell as General, re-enter formula |
-| #VALUE! | Comparing incompatible types | Ensure you're comparing numbers to numbers, text to text |
+| Test is always TRUE | Number stored as text. Excel ranks any text above any number, so text "58" >= 60 is TRUE | Convert the text to numbers first, or test `VALUE(B2)>=60` |
+| #VALUE! | logical_test is text that is not TRUE/FALSE | Write a comparison, such as `A1="Yes"` |
 | Unexpected result | Text comparisons are case-insensitive | IF treats "ABC" = "abc" as TRUE |
 | Logic errors | Wrong operator | Double-check >, <, >=, <=, =, <> |
 
@@ -154,11 +155,11 @@ Either value_if_true or value_if_false, depending on the test result.
 
 | Function | When to Use Instead |
 |----------|-------------------|
-| [IFS](./IFS.md) | Multiple conditions without nesting (Excel 2019+) |
-| [SWITCH](./SWITCH.md) | When checking same value against multiple options |
-| [CHOOSE](../lookup-reference/CHOOSE.md) | When selecting from a numbered list |
+| [IFS](../../01-Functions/Logical/README.md#ifs) | Multiple conditions without nesting (Excel 2019+) |
+| [SWITCH](../../01-Functions/Logical/README.md#switch) | When checking same value against multiple options (Excel 2019+) |
+| [CHOOSE](../../01-Functions/Lookup-Reference/README.md#choose) | When selecting from a numbered list |
 | [IFERROR](./IFERROR.md) | Specifically to catch errors |
-| [IFNA](./IFNA.md) | Specifically to catch #N/A errors |
+| [IFNA](../../01-Functions/Logical/README.md#ifna) | Specifically to catch #N/A errors |
 
 ## Version Notes
 - **Available in:** All Excel versions

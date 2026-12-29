@@ -20,7 +20,7 @@
 ## Required Inputs
 
 ### Input Sheet 1: `GL_Detail`
-General ledger detail for revenue accounts
+General ledger detail for revenue accounts, for the year under audit only. The macro groups by month and does not filter by year.
 
 | Column | Header | Example |
 |--------|--------|---------|
@@ -109,10 +109,26 @@ Sub AuditRevenue()
         Exit Sub
     End If
 
+    ' Fiscal year-end being audited (default: the calendar year that just closed)
+    Dim yearEnd As Date
+    Dim yeText As String
+    yeText = InputBox("Fiscal year-end being audited:", "Audit Period", _
+                      Format(DateSerial(Year(Date) - 1, 12, 31), "mm/dd/yyyy"))
+    If Not IsDate(yeText) Then Exit Sub
+    yearEnd = CDate(yeText)
+
     ' Create audit worksheet
+    Dim wsOld As Object
     On Error Resume Next
-    ThisWorkbook.Sheets("Revenue_Audit").Delete
+    Set wsOld = ThisWorkbook.Sheets("Revenue_Audit")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Revenue_Audit sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Revenue_Audit"
@@ -127,7 +143,7 @@ Sub AuditRevenue()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: Year Ended " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: Year Ended " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
         .Range("A4").Value = "Materiality: " & Format(MATERIALITY, "$#,##0")
 
@@ -200,9 +216,8 @@ Sub AuditRevenue()
 
             ' Get PY revenue if available
             If Not wsPY Is Nothing Then
-                On Error Resume Next
-                pyRev = wsPY.Cells(i + 1, 2).Value
-                On Error GoTo 0
+                pyRev = 0
+                If IsNumeric(wsPY.Cells(i + 1, 2).Value) Then pyRev = wsPY.Cells(i + 1, 2).Value
                 .Cells(auditRow, 3).Value = pyRev
                 .Cells(auditRow, 4).Value = monthlyRev(i) - pyRev
 
@@ -220,7 +235,7 @@ Sub AuditRevenue()
                 End If
             End If
 
-            .Cells(auditRow, 6).Value = monthlyRev(i) / totalRevenue
+            If totalRevenue <> 0 Then .Cells(auditRow, 6).Value = monthlyRev(i) / totalRevenue
 
             auditRow = auditRow + 1
         Next i
@@ -229,11 +244,16 @@ Sub AuditRevenue()
         .Cells(auditRow, 1).Value = "TOTAL"
         .Cells(auditRow, 1).Font.Bold = True
         .Cells(auditRow, 2).Formula = "=SUM(B" & monthStart & ":B" & (auditRow - 1) & ")"
-        .Cells(auditRow, 2).Font.Bold = True
+        If Not wsPY Is Nothing Then
+            .Cells(auditRow, 3).Formula = "=SUM(C" & monthStart & ":C" & (auditRow - 1) & ")"
+            .Cells(auditRow, 4).Formula = "=B" & auditRow & "-C" & auditRow
+            .Cells(auditRow, 5).Formula = "=IF(C" & auditRow & "=0,"""",D" & auditRow & "/ABS(C" & auditRow & "))"
+        End If
+        .Range(.Cells(auditRow, 2), .Cells(auditRow, 5)).Font.Bold = True
 
         ' Format
         .Range(.Cells(monthStart, 2), .Cells(auditRow, 4)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
-        .Range(.Cells(monthStart, 5), .Cells(auditRow - 1, 6)).NumberFormat = "0.0%"
+        .Range(.Cells(monthStart, 5), .Cells(auditRow, 6)).NumberFormat = "0.0%"
 
         auditRow = auditRow + 3
     End With
@@ -292,7 +312,7 @@ Sub AuditRevenue()
             .Cells(auditRow, 1).Value = key
             .Cells(auditRow, 2).Value = acctData(0)
             .Cells(auditRow, 3).Value = acctData(1)
-            .Cells(auditRow, 4).Value = acctData(1) / totalRevenue
+            If totalRevenue <> 0 Then .Cells(auditRow, 4).Value = acctData(1) / totalRevenue
             auditRow = auditRow + 1
         Next key
 
@@ -330,9 +350,6 @@ Sub AuditRevenue()
         cutoffStart = auditRow
 
         If Not wsSales Is Nothing Then
-            Dim yearEnd As Date
-            yearEnd = DateSerial(Year(Date), 12, 31)
-
             lastRow = wsSales.Cells(wsSales.Rows.Count, "A").End(xlUp).Row
 
             For i = 2 To lastRow
@@ -357,7 +374,9 @@ Sub AuditRevenue()
                         .Cells(auditRow, 5).Value = wsSales.Cells(i, 8).Value
                         .Cells(auditRow, 6).Value = daysFromYE
 
-                        ' Check for cutoff issues
+                        ' Check for cutoff issues. Assumes control passes at shipment (FOB shipping point).
+                        ' For FOB destination, compare the delivery date instead. Invoices dated more
+                        ' than 5 days from year-end are not tested here, even if shipped before it.
                         If daysFromYE <= 0 Then  ' Recorded in CY
                             If IsDate(wsSales.Cells(i, 4).Value) Then
                                 If shipDate > yearEnd Then
@@ -504,7 +523,7 @@ Sub AuditRevenue()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "Total Credit Memos:"
         .Cells(auditRow, 4).Value = creditTotal * -1
-        .Cells(auditRow, 5).Value = creditTotal / totalRevenue
+        If totalRevenue <> 0 Then .Cells(auditRow, 5).Value = creditTotal / totalRevenue
         .Cells(auditRow, 5).NumberFormat = "0.0%"
 
         .Range(.Cells(creditStart, 4), .Cells(auditRow, 4)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
@@ -535,7 +554,7 @@ Sub AuditRevenue()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Revenue by account analysis"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Cutoff testing"
+        .Cells(auditRow, 1).Value = "  " & ChrW(IIf(wsSales Is Nothing, 9744, 10003)) & " Cutoff testing"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Large transaction review"
         auditRow = auditRow + 1
@@ -579,7 +598,7 @@ The `AuditRevenue` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ REVENUE - AUDIT WORKPAPER                                                           │
 │ Period: Year Ended December 31, 2024                                                │
-│ Prepared: AUDITOR on 12/15/2024 3:30:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 3:30:00 PM                                         │
 │ Materiality: $50,000                                                                │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
 │ NOTE: Revenue is a PRESUMED FRAUD RISK per AU-C 240                     ▓▓▓ RED    │
@@ -595,16 +614,16 @@ The `AuditRevenue` procedure generates a comprehensive worksheet:
 ├────────────┼────────────────┼────────────────┼────────────────┼────────────┼────────────┼───────────────┤
 │ January    │ $850,000       │ $780,000       │ $70,000        │ 9.0%       │ 7.8%       │ ✓ OK          │
 │ February   │ $820,000       │ $750,000       │ $70,000        │ 9.3%       │ 7.5%       │ ✓ OK          │
-│ March      │ $910,000       │ $800,000       │ $110,000       │ 13.8%      │ 8.4%       │ ✓ OK          │
+│ March      │ $910,000       │ $800,000       │ $110,000       │ 13.8%      │ 8.3%       │ ✓ OK          │
 │ April      │ $875,000       │ $820,000       │ $55,000        │ 6.7%       │ 8.0%       │ ✓ OK          │
 │ May        │ $925,000       │ $850,000       │ $75,000        │ 8.8%       │ 8.5%       │ ✓ OK          │
 │ June       │ $950,000       │ $875,000       │ $75,000        │ 8.6%       │ 8.7%       │ ✓ OK          │
 │ July       │ $860,000       │ $810,000       │ $50,000        │ 6.2%       │ 7.9%       │ ✓ OK          │
 │ August     │ $880,000       │ $830,000       │ $50,000        │ 6.0%       │ 8.1%       │ ✓ OK          │
-│ September  │ $920,000       │ $860,000       │ $60,000        │ 7.0%       │ 8.5%       │ ✓ OK          │
+│ September  │ $920,000       │ $860,000       │ $60,000        │ 7.0%       │ 8.4%       │ ✓ OK          │
 │ October    │ $940,000       │ $890,000       │ $50,000        │ 5.6%       │ 8.6%       │ ✓ OK          │
 │ November   │ $980,000       │ $920,000       │ $60,000        │ 6.5%       │ 9.0%       │ ✓ OK          │
-│ December   │ $1,090,000     │ $850,000       │ $240,000       │ 28.2%      │ 10.0%      │ ⚠ INVESTIGATE │
+│ December   │ $990,000       │ $850,000       │ $140,000       │ 16.5%      │ 9.1%       │ ⚠ INVESTIGATE │
 ├────────────┼────────────────┼────────────────┼────────────────┼────────────┼────────────┼───────────────┤
 │ TOTAL      │ $10,900,000    │ $10,035,000    │ $865,000       │ 8.6%       │ 100.0%     │               │
 └────────────┴────────────────┴────────────────┴────────────────┴────────────┴────────────┴───────────────┘

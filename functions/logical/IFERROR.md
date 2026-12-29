@@ -55,7 +55,7 @@ The result of the formula if no error; the value_if_error if any error occurs.
 ### Example 3: Return Zero Instead of Error
 **Formula:** `=IFERROR(A2/B2, 0)`
 
-**Result:** Returns 0 for any error, allowing SUM/AVERAGE to work properly.
+**Result:** Returns 0 for any error, so SUM works. AVERAGE will count that 0 and come out too low; use `""` instead if you plan to average the column.
 
 **Explanation:** Use 0 when you want errors to be treated as zero in calculations.
 
@@ -111,18 +111,19 @@ The result of the formula if no error; the value_if_error if any error occurs.
 | #NAME? | Unknown function/range name |
 | #NUM! | Invalid numeric value |
 | #NULL! | Incorrect range operator |
+| #CALC! | Array problem, such as FILTER finding no rows |
 
 ## Related Functions
 
 | Function | When to Use Instead |
 |----------|-------------------|
-| [IFNA](./IFNA.md) | Catch only #N/A errors (more specific) |
+| [IFNA](../../01-Functions/Logical/README.md#ifna) | Catch only #N/A errors (more specific) |
 | [IF](./IF.md) | When you need to test a condition, not catch an error |
-| [ISERROR](../information/ISERROR.md) | When you need TRUE/FALSE for "is this an error?" |
-| [ERROR.TYPE](../information/ERROR.TYPE.md) | When you need to identify which error occurred |
+| [ISERROR](../information/README.md) | When you need TRUE/FALSE for "is this an error?" |
+| [ERROR.TYPE](../information/README.md) | When you need to identify which error occurred |
 
 ## Version Notes
-- **Available in:** Excel 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **NOT available in:** Excel 2003 (use `=IF(ISERROR(...), alt_value, formula)`)
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible

@@ -14,12 +14,12 @@ The Review tab handles document review and protection:
 |-------|---------|
 | [Proofing](#proofing-group) | Spelling, thesaurus |
 | [Accessibility](#accessibility-group) | Accessibility checker |
-| [Insights](#insights-group) | Smart lookup |
+| [Insights](#insights-group) | Smart Lookup (retired) |
 | [Language](#language-group) | Translation |
 | [Comments](#comments-group) | Threaded comments |
 | [Notes](#notes-group) | Legacy notes |
 | [Protect](#protect-group) | Sheet and workbook protection |
-| [Ink](#ink-group) | Handwriting (touch devices) |
+| [Ink](#ink-group-touchpen-devices) | Handwriting (touch devices) |
 
 ---
 
@@ -97,6 +97,8 @@ The Review tab handles document review and protection:
 
 ## Insights Group
 
+> **Retired:** Microsoft began retiring Smart Lookup on January 1, 2025. The button may still appear in older versions. See [Microsoft: Smart Lookup](https://support.microsoft.com/office/debf2083-5ac0-4739-8667-ae2467bec044).
+
 ### Smart Lookup
 | Item | Description | Shortcut |
 |------|-------------|----------|
@@ -120,10 +122,10 @@ The Review tab handles document review and protection:
 #### Translate Options
 | Option | Description |
 |--------|-------------|
-| **Translate Selection** | Translate selected cells |
-| **Translate Document** | Translate entire sheet |
-| **Mini Translator** | Hover translation |
-| **Choose Translation Language** | Set language pair |
+| **Translate selection** | Translate the selected text in the Translator pane |
+| **Choose languages** | Set the From and To languages |
+
+Translation runs in an online service. Do not send confidential client text unless your firm allows it.
 
 #### Translator Pane
 | Element | Description |
@@ -153,7 +155,7 @@ The Review tab handles document review and protection:
 ### New Comment
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **New Comment** | Add threaded comment | - |
+| **New Comment** | Add threaded comment | Ctrl+Shift+F2 |
 
 #### Comment Features
 | Feature | Description |
@@ -161,7 +163,7 @@ The Review tab handles document review and protection:
 | **@mention** | Tag someone by name |
 | **Reply** | Respond to comment |
 | **Resolve** | Mark as resolved |
-| **Reopen** | Unresolved a comment |
+| **Reopen** | Return a resolved comment to active |
 | **Delete** | Remove comment thread |
 | **Edit** | Modify your comment |
 
@@ -205,7 +207,7 @@ The Review tab handles document review and protection:
 | Option | Description | Shortcut |
 |--------|-------------|----------|
 | **New Note** | Add note to cell | Shift+F2 |
-| **Edit Note** | Modify existing note | - |
+| **Edit Note** | Modify existing note | Shift+F2 |
 | **Delete Note** | Remove note | - |
 | **Previous Note** | Navigate to previous | - |
 | **Next Note** | Navigate to next | - |
@@ -221,12 +223,13 @@ The Review tab handles document review and protection:
 | **Replies** | No | Yes |
 | **@mentions** | No | Yes |
 | **Resolve** | No | Yes |
-| **History** | No | Yes |
 | **Formatting** | Rich | Basic |
 
 ---
 
 ## Protect Group
+
+> **Sheet and workbook-structure protection are not security features.** They stop accidental edits. They do not encrypt the file or keep hidden data private. To restrict who can open a file, use **File → Info → Protect Workbook → Encrypt with Password**, and store the password safely because Microsoft cannot recover it. See [Microsoft: Protection and security in Excel](https://support.microsoft.com/en-us/excel/protection-and-security-in-excel).
 
 ### Protect Sheet
 | Item | Description | Shortcut |
@@ -305,6 +308,8 @@ The Review tab handles document review and protection:
 
 ## Changes Group (if Track Changes enabled)
 
+Track Changes belongs to the legacy Shared Workbook feature, which Microsoft has replaced with co-authoring. It is hidden by default in newer versions. For files saved in OneDrive or SharePoint, use **Review → Show Changes** (365) to see recent edits. See [Microsoft: What happened to shared workbooks](https://support.microsoft.com/en-us/excel/what-happened-to-shared-workbooks-in-excel).
+
 ### Track Changes
 | Item | Description | Shortcut |
 |------|-------------|----------|
@@ -329,6 +334,8 @@ The Review tab handles document review and protection:
 ---
 
 ## Ink Group (Touch/Pen Devices)
+
+*Newer versions put most of these commands on the **Draw** tab.*
 
 ### Start Inking
 | Item | Description | Shortcut |
@@ -364,6 +371,8 @@ The Review tab handles document review and protection:
 
 ## Complete Alt Shortcuts Reference
 
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
+
 ### Proofing Group (Alt+R)
 | Action | Alt Shortcut | Other |
 |--------|--------------|-------|
@@ -383,8 +392,8 @@ The Review tab handles document review and protection:
 ### Language Group (Alt+R)
 | Action | Alt Shortcut |
 |--------|--------------|
-| Translate | Alt+R, T |
-| Translate Selection | Alt+R, T, S |
+| Translate | Follow on-screen KeyTip |
+| Translate Selection | Follow on-screen KeyTip |
 | Language | Alt+R, U |
 
 ### Comments Group (Alt+R)
@@ -399,10 +408,10 @@ The Review tab handles document review and protection:
 ### Notes Group (Alt+R)
 | Action | Alt Shortcut | Other |
 |--------|--------------|-------|
-| New Note | Alt+R, T, N | Shift+F2 |
-| Edit Note | Alt+R, T, E | - |
-| Delete Note | Alt+R, T, D | - |
-| Show All Notes | Alt+R, T, A | - |
+| New Note | Follow on-screen KeyTip | Shift+F2 |
+| Edit Note | Follow on-screen KeyTip | - |
+| Delete Note | Follow on-screen KeyTip | - |
+| Show All Notes | Follow on-screen KeyTip | - |
 
 ### Protect Group (Alt+R)
 | Action | Alt Shortcut |
@@ -427,15 +436,15 @@ The Review tab handles document review and protection:
 |--------|--------------|-------|
 | Spell check | Alt+R, S | F7 |
 | Thesaurus | Alt+R, E | Shift+F7 |
-| New Note | Alt+R, T, N | Shift+F2 |
-| New Comment | Alt+R, C | - |
+| New Note | Follow on-screen KeyTip | Shift+F2 |
+| New Comment | Alt+R, C | Ctrl+Shift+F2 |
 | Next comment | Alt+R, N | - |
 | Previous comment | Alt+R, V | - |
 | Delete comment | Alt+R, D | - |
 | Protect sheet | Alt+R, P, S | - |
 | Protect workbook | Alt+R, P, W | - |
 | Check Accessibility | Alt+R, A | - |
-| Translate | Alt+R, T | - |
+| Translate | Follow on-screen KeyTip | - |
 
 ---
 
@@ -456,6 +465,8 @@ The Review tab handles document review and protection:
 2. Format Cells → Protection
 3. Check "Hidden"
 4. Protect the sheet
+
+This hides formulas from casual view only. It does not secure them.
 
 ---
 

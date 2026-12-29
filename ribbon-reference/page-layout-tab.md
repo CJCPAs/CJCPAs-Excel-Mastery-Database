@@ -69,7 +69,7 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 #### Font Scheme Options
 | Category | Description |
 |----------|-------------|
-| **Office** | Calibri heading and body |
+| **Office** | Aptos fonts in current Microsoft 365; Calibri in older versions |
 | **Built-in** | Various font pairs |
 | **Customize Fonts...** | Create custom pair |
 
@@ -170,7 +170,7 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 |------|-------------|
 | **Display only** | Does NOT print |
 | **All cells** | Applies to entire sheet |
-| **Delete** | Click again to remove |
+| **Delete** | Choose Delete Background to remove |
 
 ### Print Titles
 | Item | Description | Shortcut |
@@ -237,7 +237,7 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 | Note | Description |
 |------|-------------|
 | **10-400%** | Valid range |
-| **Width/Height** | Scale overrides width/height settings |
+| **Width/Height** | Scale is available only when Width and Height are both Automatic |
 | **100%** | Actual size |
 
 ---
@@ -320,7 +320,7 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 ### Group
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Group** | Combine objects | Ctrl+G |
+| **Group** | Combine objects | - |
 
 #### Group Options
 | Option | Description |
@@ -346,6 +346,8 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 ---
 
 ## Complete Alt Shortcuts Reference
+
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
 
 ### Themes Group (Alt+P)
 | Action | Alt Shortcut |
@@ -396,8 +398,8 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 | Send to Back | Alt+P, A, K |
 | Selection Pane | Alt+P, A, P |
 | Align | Alt+P, A, A |
-| Group | Alt+P, G, G |
-| Ungroup | Alt+P, G, U |
+| Group | Follow on-screen KeyTip |
+| Ungroup | Follow on-screen KeyTip |
 | Rotate | Alt+P, A, O |
 
 ---
@@ -411,8 +413,8 @@ The Page Layout tab controls how your worksheet looks when printed and on screen
 | Page Layout View | Alt+W, P | - |
 | Print | - | Ctrl+P |
 | Selection Pane | Alt+P, A, P | Alt+F10 |
-| Group Objects | Alt+P, G, G | Ctrl+G |
-| Ungroup Objects | Alt+P, G, U | Ctrl+Shift+G |
+| Group Objects | Follow on-screen KeyTip | - |
+| Ungroup Objects | Follow on-screen KeyTip | - |
 | Margins | Alt+P, M | - |
 | Orientation | Alt+P, O | - |
 | Print Area | Alt+P, R | - |

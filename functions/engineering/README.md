@@ -27,10 +27,10 @@
 
 **Common CONVERT units:**
 - Distance: "m", "km", "mi", "ft", "in"
-- Weight: "kg", "g", "lb", "oz"
+- Weight: "kg", "g", "lbm" (pound), "ozm" (ounce). "lb" is not a valid unit, and "oz" is a *fluid* ounce
 - Temperature: "C", "F", "K"
 - Time: "sec", "min", "hr", "day"
-- Volume: "l", "gal", "qt", "pt"
+- Volume: "l", "gal", "qt", "pt", "oz" (fluid ounce)
 
 ### Complex Numbers
 | Function | Purpose |

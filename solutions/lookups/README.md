@@ -2,6 +2,8 @@
 
 > **Find and retrieve data from tables - the most common Excel task**
 
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
+
 ## Quick Solutions
 
 | I want to... | Solution |
@@ -37,7 +39,7 @@ You have a product ID and need to find its name, price, or other information fro
 | P003 | Keyboard | 79 |
 | P004 | Monitor | 349 |
 
-**Looking up in E2:**
+**Lookup cells (E1:F1):**
 | E | F |
 |---|---|
 | Find Price for: | P002 |
@@ -50,6 +52,8 @@ You have a product ID and need to find its name, price, or other information fro
 1. Search for "P002" in first column (A)
 2. When found, return value from column 3 (Price)
 3. FALSE means exact match required
+
+> **Always type the FALSE.** If you leave it out, VLOOKUP uses approximate match and can return a wrong value with no error.
 
 ---
 
@@ -76,11 +80,12 @@ Need a more powerful, flexible lookup than VLOOKUP.
 | Advantage | XLOOKUP | VLOOKUP |
 |-----------|---------|---------|
 | Look left | ✅ Yes | ❌ No |
-| Error handling | ✅ Built-in | ❌ Need IFERROR |
-| Return multiple columns | ✅ Yes | ❌ No |
+| Not-found handling | ✅ Built-in | ❌ Need IFNA |
+| Return multiple columns | ✅ Yes | ⚠️ Needs a column array such as `{2,3}` |
 | Column insertion safe | ✅ Yes | ❌ No |
+| Default match type | ✅ Exact | ❌ Approximate |
 
-**Note:** XLOOKUP requires Excel 365 or 2021
+**Note:** XLOOKUP requires Excel 2021 or later, or Excel 365. In older versions it shows `#NAME?` when recalculated
 
 ---
 
@@ -96,7 +101,7 @@ Your lookup column is to the RIGHT of the data you need (VLOOKUP can't do this).
 
 ### Full Example
 
-**Data (A1:C5):**
+**Data (A1:C4):**
 | A | B | C |
 |---|---|---|
 | Name | Department | Employee ID |
@@ -121,7 +126,7 @@ Your lookup column is to the RIGHT of the data you need (VLOOKUP can't do this).
 ### The Challenge
 Find a value that matches TWO conditions (like product AND region).
 
-### Quick Answer (XLOOKUP - Excel 365)
+### Quick Answer (XLOOKUP - Excel 2021+ / 365)
 ```excel
 =XLOOKUP(1, (criteria1_range=value1)*(criteria2_range=value2), return_range)
 ```
@@ -130,6 +135,9 @@ Find a value that matches TWO conditions (like product AND region).
 ```excel
 =INDEX(return_range, MATCH(1, (range1=crit1)*(range2=crit2), 0))
 ```
+In Excel 2019 and earlier, confirm this formula with Ctrl+Shift+Enter.
+
+Both return only the **first** match. If more than one row can match, use `SUMIFS` for amounts or [FILTER](#return-all-matches).
 
 ### Full Example
 
@@ -157,11 +165,12 @@ Find a value that matches TWO conditions (like product AND region).
 **Result:** `1000`
 
 ### Helper Column Alternative
-Create a helper column that combines criteria:
+Create a helper column (E) that combines the criteria:
 ```excel
-Helper: =A2&B2&C2    // "WidgetNorthQ1"
-Lookup: =VLOOKUP("WidgetNorthQ1", Helper:D, 2, FALSE)
+Helper in E2:  =A2&"|"&B2&"|"&C2                                  // "Widget|North|Q1"
+Lookup:        =INDEX(D2:D5, MATCH("Widget|North|Q1", E2:E5, 0))  // 1000
 ```
+The `|` separator stops different values from joining into the same text ("AB"&"C" and "A"&"BC").
 
 ---
 
@@ -170,7 +179,7 @@ Lookup: =VLOOKUP("WidgetNorthQ1", Helper:D, 2, FALSE)
 ### The Challenge
 Look up once but return several related values (like Name, Email, and Phone).
 
-### Quick Answer (XLOOKUP - Excel 365)
+### Quick Answer (XLOOKUP - Excel 2021+ / 365)
 ```excel
 =XLOOKUP(lookup_value, lookup_range, return_multiple_columns)
 ```
@@ -199,7 +208,7 @@ Look up once but return several related values (like Name, Email, and Phone).
 ### The Challenge
 Your lookup value appears multiple times and you need ALL matching rows.
 
-### Quick Answer (FILTER - Excel 365)
+### Quick Answer (FILTER - Excel 2021+ / 365)
 ```excel
 =FILTER(data_range, criteria_range=value, "No matches")
 ```
@@ -259,6 +268,8 @@ VLOOKUP returns #N/A when the value isn't found - you want something cleaner.
 =XLOOKUP("P999", A2:A10, B2:B10, "Product not found")
 ```
 
+Prefer `IFNA`. `IFERROR` also shows "Product not found" when the real problem is a broken reference or a bad formula.
+
 ---
 
 ## Two-Way Lookup
@@ -309,6 +320,8 @@ Find the rate for a value within a range (like tax brackets or shipping by weigh
 
 ### Full Example - Tax Brackets
 
+*The brackets below are made up to show the formula. They are not actual tax brackets for any year.*
+
 **Tax Table (A1:B5):**
 | A | B |
 |---|---|
@@ -326,7 +339,12 @@ Find the rate for a value within a range (like tax brackets or shipping by weigh
 
 **Explanation:** Finds largest value ≤ 50000 (which is 40000) and returns its rate.
 
-**Important:** Data MUST be sorted ascending for approximate match!
+This is the **marginal** rate, not the tax. Multiplying $50,000 by 22% overstates it. With these made-up brackets the tax is:
+```excel
+=10000*10% + (40000-10000)*12% + (50000-40000)*22%  → 6,800
+```
+
+**Important:** For `VLOOKUP` with TRUE, the first column MUST be sorted ascending. If not, the result can be wrong with no error. `XLOOKUP` with -1 does not need sorted data.
 
 ---
 
@@ -339,6 +357,7 @@ VLOOKUP treats "ABC" and "abc" as the same - you need case-sensitive matching.
 ```excel
 =INDEX(return_range, MATCH(TRUE, EXACT(lookup_value, lookup_range), 0))
 ```
+In Excel 2019 and earlier, confirm this formula with Ctrl+Shift+Enter.
 
 ### Full Example
 

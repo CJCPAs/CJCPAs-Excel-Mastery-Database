@@ -33,9 +33,9 @@ The sum of the products of corresponding values in the arrays.
 
 **Formula:** `=SUMPRODUCT(B2:B5, C2:C5)`
 
-**Result:** `10,522`
+**Result:** `9,697`
 
-**Explanation:** (5×999) + (25×29) + (15×79) + (8×349) = 4995 + 725 + 1185 + 2792 = 10,522
+**Explanation:** (5×999) + (25×29) + (15×79) + (8×349) = 4995 + 725 + 1185 + 2792 = 9,697
 
 ---
 
@@ -50,9 +50,9 @@ The sum of the products of corresponding values in the arrays.
 
 **Formula:** `=SUMPRODUCT(B2:B4, C2:C4)/SUM(C2:C4)`
 
-**Result:** `86.1`
+**Result:** `86.4`
 
-**Explanation:** (85×0.20 + 78×0.30 + 92×0.50) / (0.20 + 0.30 + 0.50) = 86.1
+**Explanation:** (85×0.20 + 78×0.30 + 92×0.50) / (0.20 + 0.30 + 0.50) = 86.4
 
 ---
 
@@ -126,14 +126,14 @@ The sum of the products of corresponding values in the arrays.
 
 **Result:** `3`
 
-**Explanation:** Each unique value contributes 1 to the total. Apple appears 3 times, so each Apple contributes 1/3. Total: 3×(1/3) + 2×(1/2) + 1×(1/1) = 1 + 1 + 1 = 3.
+**Explanation:** Each unique value contributes 1 to the total. Apple appears 3 times, so each Apple contributes 1/3. Total: 3×(1/3) + 2×(1/2) + 1×(1/1) = 1 + 1 + 1 = 3. A blank cell in the range causes #DIV/0!; see Common Errors for a version that ignores blanks.
 
 ## Common Errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
 | #VALUE! | Arrays are different sizes | Ensure all arrays have identical dimensions |
-| #DIV/0! | Division by zero in unique count formula | Add IFERROR or filter out blanks first |
+| #DIV/0! | Division by zero in unique count formula | Use `=SUMPRODUCT((A2:A7<>"")/COUNTIF(A2:A7,A2:A7&""))`, which ignores blanks |
 | Wrong result | Comparing numbers to text-numbers | Convert text to numbers or use VALUE() |
 | 0 (unexpected) | Logical conditions not properly formed | Wrap conditions in parentheses |
 
@@ -151,12 +151,12 @@ The sum of the products of corresponding values in the arrays.
 | Function | When to Use Instead |
 |----------|-------------------|
 | [SUMIFS](./SUMIFS.md) | Simpler for basic AND conditions - faster too |
-| [COUNTIFS](../statistical/COUNTIFS.md) | When just counting with multiple conditions |
-| [MMULT](./MMULT.md) | For true matrix multiplication |
+| [COUNTIFS](../../01-Functions/Math-Trigonometry/README.md#countifs) | When just counting with multiple conditions |
+| [MMULT](../../01-Functions/Math-Trigonometry/README.md#mmult) | For true matrix multiplication |
 | [SUM](./SUM.md) | When no multiplication is needed |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

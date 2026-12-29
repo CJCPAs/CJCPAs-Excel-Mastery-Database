@@ -1,6 +1,6 @@
 # Property, Plant & Equipment Audit VBA
 
-> **Fixed Assets Testing** - Complete VBA for auditing PP&E per GAAS/GAAP (ASC 360)
+> **Fixed Assets Testing** - VBA starting points for auditing PP&E per GAAS/GAAP (ASC 360)
 
 ---
 
@@ -20,6 +20,8 @@
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for fixed asset and accumulated depreciation accounts
 
+`GL_Detail` needs an opening-balance line per account (or all activity since inception) for balances to tie.
+
 ### Input Sheet 2: `FA_Register`
 Fixed asset register/subledger
 
@@ -30,8 +32,8 @@ Fixed asset register/subledger
 | C | `Category` | Buildings |
 | D | `Acquired_Date` | 03/15/2018 |
 | E | `Cost` | 2500000 |
-| F | `Accum_Depr` | 583333 |
-| G | `NBV` | 1916667 |
+| F | `Accum_Depr` | 432692 |
+| G | `NBV` | 2067308 |
 | H | `Useful_Life` | 39 |
 | I | `Method` | SL |
 | J | `Location` | 100 Main St |
@@ -42,14 +44,14 @@ Current year asset additions
 
 | Column | Header | Example |
 |--------|--------|---------|
-| A | `Asset_ID` | FA-025 |
+| A | `Asset_ID` | FA-026 |
 | B | `Description` | Server Equipment |
 | C | `Invoice_Number` | INV-78945 |
 | D | `Vendor` | Dell Technologies |
-| E | `Date_Acquired` | 06/15/2024 |
+| E | `Date_Acquired` | 06/22/2024 |
 | F | `Cost` | 125000 |
 | G | `Useful_Life` | 5 |
-| H | `In_Service_Date` | 06/20/2024 |
+| H | `In_Service_Date` | 06/25/2024 |
 
 ### Input Sheet 4: `Disposals`
 Current year asset disposals
@@ -94,6 +96,10 @@ Sub AuditPPE()
     '   - Completeness (all assets recorded)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsFA As Worksheet
     Dim wsAdd As Worksheet
@@ -118,9 +124,12 @@ Sub AuditPPE()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("PPE_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("PPE_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "PPE_Audit"
@@ -132,7 +141,7 @@ Sub AuditPPE()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -157,8 +166,9 @@ Sub AuditPPE()
         For i = 2 To lastRow
             Dim acctNum As String
             acctNum = CStr(wsGL.Cells(i, 3).Value)
+            If Not OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then acctNum = ""  ' Ignore post-period activity
 
-            ' Fixed assets (15xx)
+            ' Fixed assets (15xx-16xx)
             If Left(acctNum, 2) = "15" Or Left(acctNum, 2) = "16" Then
                 glCost = glCost + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
             End If
@@ -368,8 +378,8 @@ Sub AuditPPE()
                 .Cells(auditRow, 6).Value = salePrice
                 .Cells(auditRow, 7).Value = gainLoss
 
-                ' Verify gain/loss calculation
-                If Abs(gainLoss - calcGainLoss) < 1 Then
+                ' Verify NBV and gain/loss calculations
+                If Abs(gainLoss - calcGainLoss) < 1 And Abs((origCost - accumDepr) - nbv) < 1 Then
                     .Cells(auditRow, 8).Value = "CALC VERIFIED"
                     .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
                 Else
@@ -410,7 +420,7 @@ Sub AuditPPE()
         Dim deprStart As Long
         deprStart = auditRow
 
-        ' Sample top 10 assets by cost for depreciation testing
+        ' Tests the first 10 active assets listed. Sort FA_Register by cost (largest first) to test the biggest.
         lastRow = wsFA.Cells(wsFA.Rows.Count, "A").End(xlUp).Row
         Dim sampleCount As Long
         sampleCount = 0
@@ -427,21 +437,20 @@ Sub AuditPPE()
                 Dim actualAccumDepr As Double
 
                 assetCost = wsFA.Cells(i, 5).Value
-                usefulLife = wsFA.Cells(i, 8).Value
+                usefulLife = Val(wsFA.Cells(i, 8).Value)  ' "N/A" (land) becomes 0 and is skipped
                 deprMethod = wsFA.Cells(i, 9).Value
                 actualAccumDepr = wsFA.Cells(i, 6).Value
 
-                On Error Resume Next
-                acquiredDate = wsFA.Cells(i, 4).Value
-                On Error GoTo 0
-
-                If IsDate(acquiredDate) And usefulLife > 0 Then
+                If IsDate(wsFA.Cells(i, 4).Value) And usefulLife > 0 Then
+                    acquiredDate = wsFA.Cells(i, 4).Value
                     ' Calculate months held
-                    monthsHeld = DateDiff("m", acquiredDate, DateSerial(Year(Date), 12, 31))
+                    monthsHeld = DateDiff("m", acquiredDate, yearEnd)
                     If monthsHeld < 0 Then monthsHeld = 0
 
                     ' Calculate expected depreciation (straight-line)
                     expectedDepr = (assetCost / usefulLife) * (monthsHeld / 12)
+                    If expectedDepr > assetCost Then expectedDepr = assetCost  ' Fully depreciated
+                    ' Ignores salvage value and assumes a full month from the month after acquisition
 
                     .Cells(auditRow, 1).Value = wsFA.Cells(i, 1).Value
                     .Cells(auditRow, 2).Value = Left(wsFA.Cells(i, 2).Value, 25)
@@ -453,7 +462,10 @@ Sub AuditPPE()
                     .Cells(auditRow, 8).Value = actualAccumDepr
 
                     ' Compare expected to actual (within 5% tolerance)
-                    If expectedDepr > 0 Then
+                    If UCase(Trim(deprMethod)) <> "SL" Then
+                        .Cells(auditRow, 9).Value = "NOT SL - RECALC MANUALLY"
+                        .Cells(auditRow, 9).Interior.Color = RGB(255, 235, 156)
+                    ElseIf expectedDepr > 0 Then
                         If Abs(actualAccumDepr - expectedDepr) / expectedDepr < 0.05 Then
                             .Cells(auditRow, 9).Value = "REASONABLE"
                             .Cells(auditRow, 9).Interior.Color = RGB(198, 239, 206)
@@ -566,9 +578,9 @@ Sub AuditPPE()
 
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " GL to subledger reconciliation"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Additions testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsAdd Is Nothing, ChrW(9744), ChrW(10003)) & " Additions testing"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Disposals testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsDisp Is Nothing, ChrW(9744), ChrW(10003)) & " Disposals testing"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Depreciation recalculation"
         auditRow = auditRow + 1
@@ -594,13 +606,25 @@ Sub AuditPPE()
            "Net Book Value: " & Format(glCost - glAccumDepr, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
 
 ## Useful Life Standards
 
-| Asset Category | Typical Life | IRS Class |
+These are common **federal tax (MACRS) recovery periods**, shown because many small entities use them in their books. GAAP has no life table: ASC 360-10-35 requires cost to be spread over the asset's expected useful life to this entity, net of salvage value. Test whether management's lives reflect actual use, not whether they match this table. See [IRS Publication 946](https://www.irs.gov/publications/p946) for the tax classes.
+
+| Asset Category | Common Tax Life | IRS Class |
 |---------------|--------------|-----------|
 | **Buildings** | 39 years | Nonresidential real property |
 | **Building Improvements** | 15-39 years | Qualified improvement |
@@ -624,10 +648,14 @@ Sub TestPPEImpairment()
     '   - Significant decrease in market price
     '   - Adverse change in asset use
     '   - Adverse change in legal/business climate
-    '   - Accumulation of costs significantly exceed
-    '     original acquisition cost
-    '   - Current period operating loss
-    '   - Projected future operating losses
+    '   - Construction or acquisition costs significantly
+    '     above the amount originally expected
+    '   - Current period operating or cash flow loss combined
+    '     with a history of, or forecast of, continuing losses
+    '   - More likely than not to be sold or disposed of
+    '     well before the end of its estimated useful life
+    ' These are indicators. A recoverability test (undiscounted
+    ' cash flows) and then fair value measurement come next.
     '================================================
 
     Dim wsFA As Worksheet
@@ -645,9 +673,12 @@ Sub TestPPEImpairment()
     End If
 
     ' Create impairment worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("PPE_Impairment").Delete
+    Set wsAudit = ThisWorkbook.Sheets("PPE_Impairment")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "PPE_Impairment"
@@ -688,7 +719,7 @@ Sub TestPPEImpairment()
 
         auditRow = auditRow + 2
 
-        .Cells(auditRow, 1).Value = "ASSETS WITH POTENTIAL IMPAIRMENT"
+        .Cells(auditRow, 1).Value = "ASSETS NEAR END OF RECORDED LIFE (>80% DEPRECIATED)"
         .Cells(auditRow, 1).Font.Bold = True
         .Cells(auditRow, 1).Interior.Color = RGB(0, 51, 102)
         .Cells(auditRow, 1).Font.Color = RGB(255, 255, 255)
@@ -718,15 +749,17 @@ Sub TestPPEImpairment()
                 faAccum = wsFA.Cells(i, 6).Value
                 faNBV = wsFA.Cells(i, 7).Value
 
+                pctDepr = 0
                 If faCost > 0 Then
                     pctDepr = faAccum / faCost
                 End If
 
-                On Error Resume Next
-                faAge = DateDiff("yyyy", wsFA.Cells(i, 4).Value, Date)
-                On Error GoTo 0
+                faAge = 0
+                If IsDate(wsFA.Cells(i, 4).Value) Then
+                    faAge = Round(DateDiff("m", wsFA.Cells(i, 4).Value, Date) / 12, 1)
+                End If
 
-                ' Flag assets that are >80% depreciated but still in use
+                ' Not an ASC 360 indicator by itself: use this list to question useful lives and planned disposals
                 If pctDepr > 0.8 And faNBV > 0 Then
                     .Cells(auditRow, 1).Value = wsFA.Cells(i, 1).Value
                     .Cells(auditRow, 2).Value = wsFA.Cells(i, 2).Value
@@ -763,7 +796,7 @@ Sub GeneratePPEPhysicalInspection()
     ' GENERATE PHYSICAL INSPECTION SELECTION
     '
     ' Creates sample of assets for physical verification
-    ' per AU-C 501 requirements
+    ' (inspection of tangible assets, AU-C 500)
     '================================================
 
     Dim wsFA As Worksheet
@@ -782,9 +815,12 @@ Sub GeneratePPEPhysicalInspection()
         Exit Sub
     End If
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("PPE_Inspection").Delete
+    Set wsSample = ThisWorkbook.Sheets("PPE_Inspection")
     On Error GoTo 0
+    If Not wsSample Is Nothing Then Exit Sub
 
     Set wsSample = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsSample.Name = "PPE_Inspection"
@@ -819,7 +855,7 @@ Sub GeneratePPEPhysicalInspection()
         Dim selected As Object
         Set selected = CreateObject("Scripting.Dictionary")
 
-        Randomize
+        Randomize  ' Not reproducible: keep the generated sheet as the record of the selection
 
         Dim attempts As Long
         Do While selected.Count < Application.WorksheetFunction.Min(SAMPLE_SIZE, totalAssets) And attempts < 1000
@@ -858,6 +894,8 @@ End Sub
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### Generated `PPE_Audit` Worksheet
 
@@ -917,7 +955,7 @@ End Sub
 ├───────────┬──────────────────┬────────────┬──────┬────────┬───────┬───────────┬───────────┬──────────┤
 │ Asset ID  │ Description      │ Cost       │ Life │ Method │ Months│ Expected  │ Per Books │ Status   │
 ├───────────┼──────────────────┼────────────┼──────┼────────┼───────┼───────────┼───────────┼──────────┤
-│ FA-001    │ Building - HQ    │ $2,500,000 │ 39   │ SL     │ 84    │ $538,462  │ $538,462  │ ✓ OK     │
+│ FA-001    │ Building - HQ    │ $2,500,000 │ 39   │ SL     │ 81    │ $432,692  │ $432,692  │ ✓ OK     │
 │ FA-003    │ Manufacturing Eq │ $450,000   │ 7    │ SL     │ 60    │ $321,429  │ $321,429  │ ✓ OK     │
 │ FA-010    │ Vehicles         │ $125,000   │ 5    │ SL     │ 48    │ $100,000  │ $100,000  │ ✓ OK     │
 │ FA-018    │ Computer Systems │ $85,000    │ 5    │ SL     │ 36    │ $51,000   │ $48,000   │ ⚠ REVIEW │
@@ -950,4 +988,4 @@ End Sub
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ Accrued Expenses](./accrued-expenses.md) | [➡️ Debt](./debt.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ Prepaid Expenses](./prepaids.md) | [➡️ Intangible Assets](./intangibles.md)

@@ -1,6 +1,6 @@
 # Prepaid Expenses & Other Assets Audit VBA
 
-> **Prepaids Testing** - Complete VBA for auditing prepaid expenses per GAAS/GAAP
+> **Prepaids Testing** - VBA starting points for auditing prepaid expenses per GAAS/GAAP
 
 ---
 
@@ -20,6 +20,8 @@
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for prepaid accounts
 
+`GL_Detail` needs an opening-balance line per account (or all activity since inception) for balances to tie.
+
 ### Input Sheet 2: `Prepaids_Schedule`
 Schedule of prepaid expenses
 
@@ -31,10 +33,12 @@ Schedule of prepaid expenses
 | D | `Policy_Period_Start` | 07/01/2024 |
 | E | `Policy_Period_End` | 06/30/2025 |
 | F | `Total_Premium` | 24000 |
-| G | `PY_Balance` | 12000 |
+| G | `PY_Balance` | 0 |
 | H | `CY_Additions` | 24000 |
 | I | `CY_Amortization` | 12000 |
 | J | `CY_Balance` | 12000 |
+
+Use one row per policy or contract. Put an expiring policy and its renewal on separate rows; combining them breaks the recalculation.
 
 ---
 
@@ -61,6 +65,10 @@ Sub AuditPrepaids()
     '   - Cutoff (proper period allocation)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsPrepaids As Worksheet
     Dim wsAudit As Worksheet
@@ -80,9 +88,12 @@ Sub AuditPrepaids()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Prepaids_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Prepaids_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Prepaids_Audit"
@@ -94,7 +105,7 @@ Sub AuditPrepaids()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -118,7 +129,7 @@ Sub AuditPrepaids()
             acctNum = CStr(wsGL.Cells(i, 3).Value)
 
             ' Prepaid accounts (13xx) - debit balance
-            If Left(acctNum, 2) = "13" Then
+            If Left(acctNum, 2) = "13" And OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then
                 glPrepaids = glPrepaids + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
             End If
         Next i
@@ -181,11 +192,8 @@ Sub AuditPrepaids()
         Dim amortStart As Long
         amortStart = auditRow
 
-        Dim yearEnd As Date
-        yearEnd = DateSerial(Year(Date), 12, 31)
-
         Dim yearStart As Date
-        yearStart = DateSerial(Year(Date), 1, 1)
+        yearStart = DateAdd("yyyy", -1, yearEnd + 1)
 
         lastRow = wsPrepaids.Cells(wsPrepaids.Rows.Count, "A").End(xlUp).Row
         For i = 2 To lastRow
@@ -198,16 +206,14 @@ Sub AuditPrepaids()
             Dim calcAmort As Double
             Dim amortDiff As Double
 
-            On Error Resume Next
-            polStart = wsPrepaids.Cells(i, 4).Value
-            polEnd = wsPrepaids.Cells(i, 5).Value
-            On Error GoTo 0
-
             totalPrem = wsPrepaids.Cells(i, 6).Value
             actualAmort = wsPrepaids.Cells(i, 9).Value
 
-            If IsDate(polStart) And IsDate(polEnd) Then
-                ' Calculate term in months
+            If IsDate(wsPrepaids.Cells(i, 4).Value) And IsDate(wsPrepaids.Cells(i, 5).Value) Then
+                polStart = wsPrepaids.Cells(i, 4).Value
+                polEnd = wsPrepaids.Cells(i, 5).Value
+
+                ' Calculate term in months (counts calendar months touched; approximate for mid-month policies)
                 termMonths = DateDiff("m", polStart, polEnd) + 1
 
                 ' Calculate months in current year
@@ -260,6 +266,12 @@ Sub AuditPrepaids()
                     .Cells(auditRow, 10).Interior.Color = RGB(255, 199, 206)
                 End If
 
+                auditRow = auditRow + 1
+            Else
+                .Cells(auditRow, 1).Value = wsPrepaids.Cells(i, 2).Value
+                .Cells(auditRow, 8).Value = actualAmort
+                .Cells(auditRow, 10).Value = "NO VALID DATES"
+                .Cells(auditRow, 10).Interior.Color = RGB(255, 199, 206)
                 auditRow = auditRow + 1
             End If
         Next i
@@ -322,6 +334,14 @@ Sub AuditPrepaids()
             Else
                 .Cells(auditRow, 7).Value = "DIFFERENCE"
                 .Cells(auditRow, 7).Interior.Color = RGB(255, 199, 206)
+            End If
+
+            ' A balance on a policy that ended by period end should have been fully expensed
+            If IsDate(wsPrepaids.Cells(i, 5).Value) And cyBal >= 1 Then
+                If CDate(wsPrepaids.Cells(i, 5).Value) <= yearEnd Then
+                    .Cells(auditRow, 7).Value = "EXPIRED - BALANCE REMAINS"
+                    .Cells(auditRow, 7).Interior.Color = RGB(255, 199, 206)
+                End If
             End If
 
             totalPYBal = totalPYBal + pyBal
@@ -428,6 +448,16 @@ Sub AuditPrepaids()
            "Total Prepaids: " & Format(slPrepaids, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -437,7 +467,7 @@ End Sub
 | Prepaid Type | Amortization Method | Documentation |
 |-------------|---------------------|---------------|
 | **Insurance** | Straight-line over policy period | Policy declarations |
-| **Rent** | Straight-line over lease term | Lease agreement |
+| **Rent** | Over the period covered. Under ASC 842, prepaid rent on a recognized lease belongs in the right-of-use asset; a separate prepaid normally remains only for leases kept off the balance sheet under the short-term exemption | Lease agreement |
 | **Software Subscriptions** | Straight-line over subscription | Invoice/contract |
 | **Maintenance Contracts** | Straight-line over contract | Service agreement |
 | **Advertising** | When service received | Contract, invoices |
@@ -474,9 +504,12 @@ Sub SearchUnrecordedPrepaids()
         Exit Sub
     End If
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Prepaid_Search").Delete
+    Set wsResults = ThisWorkbook.Sheets("Prepaid_Search")
     On Error GoTo 0
+    If Not wsResults Is Nothing Then Exit Sub
 
     Set wsResults = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsResults.Name = "Prepaid_Search"
@@ -555,6 +588,8 @@ End Sub
 
 ## Output Examples
 
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
+
 ### Prepaids_Audit Worksheet
 
 The `AuditPrepaids` procedure generates a comprehensive worksheet:
@@ -563,12 +598,12 @@ The `AuditPrepaids` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ PREPAID EXPENSES - AUDIT WORKPAPER                                                  │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 3:00:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 3:00:00 PM                                         │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
 │ TEST 1: SCHEDULE TO GL RECONCILIATION                                               │
 ├───────────────────────────────────┬─────────────────────────────────────────────────┤
-│ GL Balance                        │ $186,500                                        │
-│ Schedule Balance                  │ $186,500                                        │
+│ GL Balance                        │ $38,000                                         │
+│ Schedule Balance                  │ $38,000                                         │
 │ Difference                        │ $0.00                       ✓ RECONCILED        │
 └───────────────────────────────────┴─────────────────────────────────────────────────┘
 ```
@@ -595,14 +630,16 @@ The `AuditPrepaids` procedure generates a comprehensive worksheet:
 ├────────────────────────┬────────────┬────────────┬────────────┬────────────┬────────────┬───────────────┤
 │ Description            │ PY Balance │ Additions  │ Amortization│ Expected   │ CY Balance │ Status        │
 ├────────────────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼───────────────┤
-│ Prepaid Insurance      │ $18,000    │ $36,000    │ $18,000    │ $36,000    │ $36,000    │ ✓ TIES        │
-│ Prepaid Rent           │ $10,000    │ $120,000   │ $120,000   │ $10,000    │ $10,000    │ ✓ TIES        │
-│ Software Subscription  │ $6,000     │ $24,000    │ $17,500    │ $12,500    │ $12,500    │ ✓ TIES        │
+│ Prepaid Insurance      │ $0         │ $36,000    │ $18,000    │ $18,000    │ $18,000    │ ✓ TIES        │
+│ Prepaid Rent           │ $0         │ $120,000   │ $120,000   │ $0         │ $0         │ ✓ TIES        │
+│ Software Subscription  │ $0         │ $24,000    │ $17,500    │ $6,500     │ $6,500     │ ✓ TIES        │
 │ Maintenance Contract   │ $0         │ $18,000    │ $4,500     │ $13,500    │ $13,500    │ ✓ TIES        │
 ├────────────────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼───────────────┤
-│ TOTAL                  │ $34,000    │ $198,000   │ $160,000   │ $72,000    │ $72,000    │               │
+│ TOTAL                  │ $0         │ $198,000   │ $160,000   │ $38,000    │ $38,000    │               │
 └────────────────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴───────────────┘
 ```
+
+*Prior-year policies that expired during the year are omitted from the example. Cross-check: insurance has 6 of 12 months left ($18,000), maintenance 9 of 12 ($13,500), software 3 of 12 ($6,000, against $6,500 on the books, the same $500 shown in Test 2).*
 
 **TEST 4: EXISTENCE - POLICY/CONTRACT VERIFICATION**
 ```
@@ -611,9 +648,9 @@ The `AuditPrepaids` procedure generates a comprehensive worksheet:
 ├────────────────────────┬─────────────────────┬────────────┬────────────┬──────────────┬─────────────┤
 │ Description            │ Vendor              │ Amount     │ Doc Obtained│ Terms Verified│ Status     │
 ├────────────────────────┼─────────────────────┼────────────┼────────────┼──────────────┼─────────────┤
-│ Prepaid Insurance      │ ABC Insurance Co    │ $36,000    │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
-│ Prepaid Rent           │ XYZ Properties      │ $10,000    │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
-│ Software Subscription  │ Software Corp       │ $12,500    │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
+│ Prepaid Insurance      │ ABC Insurance Co    │ $18,000    │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
+│ Prepaid Rent           │ XYZ Properties      │ $0         │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
+│ Software Subscription  │ Software Corp       │ $6,500     │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
 │ Maintenance Contract   │ Service Provider    │ $13,500    │ [Y/N]  ▓▓▓ │ [Y/N]    ▓▓▓ │ [Complete]  │
 └────────────────────────┴─────────────────────┴────────────┴────────────┴──────────────┴─────────────┘
   (▓▓▓ = Yellow highlight for input cells)
@@ -624,7 +661,7 @@ The `AuditPrepaids` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ AUDIT SUMMARY                                                               │
 ├─────────────────────────────────────────────────────────────────────────────┤
-│ Total Prepaid Expenses: $72,000                                             │
+│ Total Prepaid Expenses: $38,000                                             │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │ Procedures Performed:                                                       │
 │   ✓ Schedule to GL reconciliation                                           │

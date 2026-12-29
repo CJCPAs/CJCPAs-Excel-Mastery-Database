@@ -1,6 +1,6 @@
 # Inventory Audit VBA
 
-> **Inventory Audit Automation** - Complete VBA for auditing inventory per GAAS/GAAP (ASC 330)
+> **Inventory Audit Automation** - VBA starting points for auditing inventory per GAAS/GAAP (ASC 330)
 
 ---
 
@@ -29,6 +29,8 @@ General ledger detail for inventory accounts
 | E | `Description` | Inventory adjustment |
 | F | `Debit` | 25000 |
 | G | `Credit` | 0 |
+
+`GL_Detail` needs an opening-balance line per account (or all activity since inception) for balances to tie.
 
 ### Input Sheet 2: `Inventory_Listing`
 Perpetual inventory listing at year-end
@@ -76,13 +78,17 @@ Sub AuditInventory()
     '   - Reconciles GL to perpetual
     '   - Tests count accuracy
     '   - Analyzes obsolescence
-    '   - Tests cost accuracy
+    '   (Cost and NRV testing are separate: see TestInventoryNRV)
     '
     ' ASSERTIONS TESTED:
     '   - Existence (test counts)
     '   - Valuation (cost testing, NRV, obsolescence)
     '   - Completeness (GL to perpetual tie)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsInv As Worksheet
@@ -94,7 +100,7 @@ Sub AuditInventory()
     ' Materiality thresholds
     Const MATERIALITY As Double = 50000
     Const TRIVIAL As Double = 2500
-    Const OBSOLETE_DAYS As Long = 365  ' No sales in 1 year = obsolete
+    Const OBSOLETE_DAYS As Long = 365  ' No sales in 1 year = flag as potentially obsolete
     Const COUNT_VARIANCE_PCT As Double = 0.02  ' 2% count variance threshold
 
     ' Validate required sheets
@@ -111,9 +117,12 @@ Sub AuditInventory()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Inventory_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Inventory_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Inventory_Audit"
@@ -128,7 +137,7 @@ Sub AuditInventory()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
         .Range("A4").Value = "Materiality: " & Format(MATERIALITY, "$#,##0")
 
@@ -152,7 +161,8 @@ Sub AuditInventory()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
         For i = 2 To lastRow
-            If Left(wsGL.Cells(i, 3).Value, 2) = "12" Then  ' Inventory accounts
+            If Left(wsGL.Cells(i, 3).Value, 2) = "12" And _
+               OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then  ' Inventory accounts
                 glBalance = glBalance + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
             End If
         Next i
@@ -165,6 +175,12 @@ Sub AuditInventory()
         For i = 2 To lastRow
             perpBalance = perpBalance + wsInv.Cells(i, 6).Value  ' Extended cost
         Next i
+
+        If perpBalance = 0 Then
+            Application.ScreenUpdating = True
+            MsgBox "Inventory_Listing column F totals zero. Check the listing.", vbCritical
+            Exit Sub
+        End If
 
         Dim reconDiff As Double
         reconDiff = glBalance - perpBalance
@@ -223,6 +239,7 @@ Sub AuditInventory()
             countStart = auditRow
 
             Dim totalVariance As Double
+            Dim grossVariance As Double  ' Overs and unders do not offset here
             Dim varianceCount As Long
 
             lastRow = wsCounts.Cells(wsCounts.Rows.Count, "A").End(xlUp).Row
@@ -249,12 +266,13 @@ Sub AuditInventory()
                 .Cells(auditRow, 7).Value = dollarVar
 
                 totalVariance = totalVariance + dollarVar
+                grossVariance = grossVariance + Abs(dollarVar)
 
                 ' Status based on variance
                 If qtyVar = 0 Then
                     .Cells(auditRow, 8).Value = "EXACT MATCH"
                     .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
-                ElseIf Abs(qtyVar) / bookQty <= COUNT_VARIANCE_PCT Then
+                ElseIf Abs(qtyVar) <= Abs(bookQty) * COUNT_VARIANCE_PCT Then
                     .Cells(auditRow, 8).Value = "Within tolerance"
                     .Cells(auditRow, 8).Interior.Color = RGB(255, 235, 156)
                 Else
@@ -284,12 +302,17 @@ Sub AuditInventory()
             .Cells(auditRow, 2).Value = totalVariance
             .Cells(auditRow, 2).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
-            If Abs(totalVariance) >= MATERIALITY Then
-                .Cells(auditRow, 3).Value = "MATERIAL - PROPOSE ADJUSTMENT"
+            If grossVariance >= MATERIALITY Then
+                .Cells(auditRow, 3).Value = "MATERIAL (GROSS) - INVESTIGATE"
                 .Cells(auditRow, 3).Interior.Color = RGB(255, 199, 206)
             End If
 
-            .Range(.Cells(countStart, 6), .Cells(auditRow - 4, 7)).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
+            auditRow = auditRow + 1
+            .Cells(auditRow, 1).Value = "Gross $ Variance (test items only):"
+            .Cells(auditRow, 2).Value = grossVariance
+            .Cells(auditRow, 2).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
+
+            .Range(.Cells(countStart, 6), .Cells(auditRow - 5, 7)).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
             auditRow = auditRow + 3
         End With
@@ -332,7 +355,7 @@ Sub AuditInventory()
 
             If IsDate(wsInv.Cells(i, 7).Value) Then
                 lastSaleDate = wsInv.Cells(i, 7).Value
-                daysSinceSale = Date - lastSaleDate
+                daysSinceSale = yearEnd - lastSaleDate
 
                 ' Flag items with no sales in specified period
                 If daysSinceSale > OBSOLETE_DAYS / 2 Then  ' Over 6 months
@@ -343,7 +366,7 @@ Sub AuditInventory()
                     .Cells(auditRow, 5).Value = daysSinceSale
 
                     If daysSinceSale > OBSOLETE_DAYS Then
-                        .Cells(auditRow, 6).Value = "OBSOLETE"
+                        .Cells(auditRow, 6).Value = "POTENTIALLY OBSOLETE"
                         .Cells(auditRow, 6).Interior.Color = RGB(255, 199, 206)
                         obsoleteTotal = obsoleteTotal + extCost
                     Else
@@ -354,8 +377,18 @@ Sub AuditInventory()
 
                     auditRow = auditRow + 1
                 End If
+            ElseIf extCost <> 0 Then
+                ' No valid last-sale date: may never have sold, so do not skip it
+                .Cells(auditRow, 1).Value = wsInv.Cells(i, 1).Value
+                .Cells(auditRow, 2).Value = wsInv.Cells(i, 2).Value
+                .Cells(auditRow, 3).Value = extCost
+                .Cells(auditRow, 6).Value = "NO SALE DATE - INVESTIGATE"
+                .Cells(auditRow, 6).Interior.Color = RGB(255, 199, 206)
+                auditRow = auditRow + 1
             End If
         Next i
+
+        .Range(.Cells(obsStart, 3), .Cells(auditRow, 3)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
 
         ' Summary
         auditRow = auditRow + 1
@@ -363,7 +396,7 @@ Sub AuditInventory()
         .Cells(auditRow, 1).Font.Bold = True
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Obsolete Inventory (>" & OBSOLETE_DAYS & " days):"
+        .Cells(auditRow, 1).Value = "Potentially Obsolete (>" & OBSOLETE_DAYS & " days):"
         .Cells(auditRow, 2).Value = obsoleteTotal
         .Cells(auditRow, 3).Value = obsoleteTotal / perpBalance
         .Cells(auditRow, 3).NumberFormat = "0.0%"
@@ -375,11 +408,11 @@ Sub AuditInventory()
         .Cells(auditRow, 3).NumberFormat = "0.0%"
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Recommended Reserve:"
-        .Cells(auditRow, 2).Value = obsoleteTotal + (slowTotal * 0.25)  ' 100% obsolete + 25% slow
+        .Cells(auditRow, 1).Value = "Illustrative Write-Down (100% / 25%):"
+        .Cells(auditRow, 2).Value = obsoleteTotal + (slowTotal * 0.25)  ' Placeholder rates - set from the entity's own disposal history
         .Cells(auditRow, 2).Font.Bold = True
 
-        .Range(.Cells(obsStart, 3), .Cells(auditRow, 2)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
+        .Range(.Cells(obsStart, 2), .Cells(auditRow, 2)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
 
         auditRow = auditRow + 3
     End With
@@ -465,7 +498,7 @@ Sub AuditInventory()
 
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " GL to perpetual reconciliation"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Physical count testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsCounts Is Nothing, ChrW(9744), ChrW(10003)) & " Physical count testing"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Obsolescence analysis"
         auditRow = auditRow + 1
@@ -497,11 +530,23 @@ Sub AuditInventory()
            "Review the Inventory_Audit worksheet.", vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
 
 ## Lower of Cost or NRV Testing
+
+Under ASC 330-10-35, lower of cost **and net realizable value** applies to inventory measured by any method other than LIFO or the retail inventory method (those stay at lower of cost or market). NRV is estimated selling price less reasonably predictable costs of completion, disposal, and transportation. A write-down sets a new cost basis; it is not reversed later if prices recover (ASC 330-10-35-14).
 
 ```vba
 Sub TestInventoryNRV()
@@ -527,9 +572,12 @@ Sub TestInventoryNRV()
     End If
 
     ' Create NRV testing worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("NRV_Testing").Delete
+    Set wsNRV = ThisWorkbook.Sheets("NRV_Testing")
     On Error GoTo 0
+    If Not wsNRV Is Nothing Then Exit Sub
 
     Set wsNRV = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsNRV.Name = "NRV_Testing"
@@ -548,7 +596,7 @@ Sub TestInventoryNRV()
         .Range("C4").Value = "Quantity"
         .Range("D4").Value = "Unit Cost"
         .Range("E4").Value = "Selling Price"
-        .Range("F4").Value = "Est. Costs to Sell"
+        .Range("F4").Value = "Est. Costs to Complete/Sell"
         .Range("G4").Value = "NRV"
         .Range("H4").Value = "Lower of C/NRV"
         .Range("I4").Value = "Write-Down"
@@ -576,16 +624,16 @@ Sub TestInventoryNRV()
             .Cells(nrvRow, 6).Interior.Color = RGB(255, 255, 200)
 
             ' NRV = Selling Price - Costs to Sell
-            .Cells(nrvRow, 7).Formula = "=E" & nrvRow & "-F" & nrvRow
+            .Cells(nrvRow, 7).Formula = "=IF(E" & nrvRow & "="""","""",E" & nrvRow & "-F" & nrvRow & ")"
 
             ' Lower of Cost or NRV
-            .Cells(nrvRow, 8).Formula = "=MIN(D" & nrvRow & ",G" & nrvRow & ")"
+            .Cells(nrvRow, 8).Formula = "=IF(G" & nrvRow & "="""","""",MIN(D" & nrvRow & ",G" & nrvRow & "))"
 
             ' Write-down needed
-            .Cells(nrvRow, 9).Formula = "=IF(G" & nrvRow & "<D" & nrvRow & ",(D" & nrvRow & "-G" & nrvRow & ")*C" & nrvRow & ",0)"
+            .Cells(nrvRow, 9).Formula = "=IF(G" & nrvRow & "="""",0,IF(G" & nrvRow & "<D" & nrvRow & ",(D" & nrvRow & "-G" & nrvRow & ")*C" & nrvRow & ",0))"
 
             ' Status
-            .Cells(nrvRow, 10).Formula = "=IF(G" & nrvRow & "<D" & nrvRow & ",""WRITE-DOWN NEEDED"",""OK"")"
+            .Cells(nrvRow, 10).Formula = "=IF(G" & nrvRow & "="""",""ENTER PRICE"",IF(G" & nrvRow & "<D" & nrvRow & ",""WRITE-DOWN NEEDED"",""OK""))"
 
             nrvRow = nrvRow + 1
         Next i
@@ -621,6 +669,8 @@ End Sub
 
 ## Output Examples
 
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
+
 ### Generated `Inventory_Audit` Worksheet
 
 **TEST 1: GL TO PERPETUAL RECONCILIATION**
@@ -634,7 +684,7 @@ End Sub
 ├────────────────────────────────┬────────────────┬────────────────┬──────────────────┤
 │ Description                    │ Amount         │ Reference      │ Status           │
 ├────────────────────────────────┼────────────────┼────────────────┼──────────────────┤
-│ GL Balance - Account 1400      │ $2,456,780     │ TB             │                  │
+│ GL Balance - Accounts 1200-1299│ $2,456,780     │ TB             │                  │
 │ Perpetual Inventory Listing    │ $2,456,780     │ System Report  │                  │
 │ Difference                     │ $0.00          │                │ ✓ RECONCILED     │
 └────────────────────────────────┴────────────────┴────────────────┴──────────────────┘
@@ -651,13 +701,15 @@ End Sub
 │ INV-1001  │ Widget Type A          │ 1,250      │ 1,250      │ 0          │ $0        │ ✓ AGREES     │
 │ INV-1002  │ Component B-12         │ 3,400      │ 3,398      │ (2)        │ ($45)     │ ⚠ MINOR      │
 │ INV-1003  │ Raw Material X         │ 850        │ 850        │ 0          │ $0        │ ✓ AGREES     │
-│ INV-1004  │ Finished Good Z        │ 425        │ 419        │ (6)        │ ($1,254)  │ ✗ EXCEPTION  │
+│ INV-1004  │ Finished Good Z        │ 425        │ 419        │ (6)        │ ($1,254)  │ ⚠ MINOR      │
 │ INV-1005  │ Assembly Part M        │ 2,100      │ 2,100      │ 0          │ $0        │ ✓ AGREES     │
 │ ...       │ (20 more items)        │ ...        │ ...        │ ...        │ ...       │ ...          │
 ├───────────┴────────────────────────┴────────────┴────────────┴────────────┴───────────┴──────────────┤
-│ SUMMARY:  Agrees: 22  |  Minor Variance: 2  |  Exceptions: 1  |  Total Variance: ($1,299)            │
+│ SUMMARY:  Agrees: 23  |  Minor Variance: 2  |  Exceptions: 0  |  Total Variance: ($1,299)            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+*Minor = within the 2% tolerance (6 ÷ 425 = 1.4%). Tolerance is a screening setting; still find out why the counts differ.*
 
 **TEST 3: OBSOLESCENCE ANALYSIS**
 ```
@@ -668,21 +720,21 @@ End Sub
 ├───────────┼────────────────────────┼────────────┼────────────┼────────────┼──────────────────────────┤
 │ INV-0215  │ Discontinued Part A    │ 500        │ $12,500    │ 03/15/2023 │ ✗ NO MOVEMENT >12 MO    │
 │ INV-0318  │ Old Model Widget       │ 125        │ $8,750     │ 06/22/2023 │ ✗ NO MOVEMENT >12 MO    │
-│ INV-0422  │ Slow-Moving Component  │ 850        │ $4,250     │ 09/15/2024 │ ⚠ SLOW MOVING            │
+│ INV-0422  │ Slow-Moving Component  │ 850        │ $4,250     │ 05/15/2024 │ ⚠ SLOW MOVING            │
 │ INV-0156  │ Legacy Assembly        │ 200        │ $15,000    │ 01/10/2023 │ ✗ NO MOVEMENT >12 MO    │
 ├───────────┴────────────────────────┴────────────┴────────────┴────────────┴──────────────────────────┤
 │ Total No Movement >12 months:    $36,250                                                             │
 │ Slow-Moving (6-12 months):       $4,250                                                              │
 │ Obsolescence Reserve per Books:  $35,000                                                             │
-│ Calculated Reserve Need:         $40,500                                                             │
-│ Difference:                      $5,500       ✗ RESERVE MAY BE INADEQUATE                            │
+│ Calculated Reserve Need:         $37,313   (100% × $36,250 + 25% × $4,250)                           │
+│ Difference:                      $2,313       ✗ RESERVE MAY BE INADEQUATE                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**TEST 4: NRV TESTING**
+**NRV TESTING** (separate macro, `TestInventoryNRV`)
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ TEST 4: NET REALIZABLE VALUE TESTING (ASC 330)                                                       │
+│ NET REALIZABLE VALUE TESTING (ASC 330)                                                               │
 ├───────────┬──────────────────┬──────────┬────────────┬────────────┬────────────┬─────────┬───────────┤
 │ Item #    │ Description      │ Qty      │ Unit Cost  │ Sell Price │ Costs Sell │ NRV     │ Status    │
 ├───────────┼──────────────────┼──────────┼────────────┼────────────┼────────────┼─────────┼───────────┤
@@ -695,6 +747,8 @@ End Sub
 │   • INV-1018: 45 × ($89 - $40) = $2,205                                                              │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+*Check that an item is not written down twice, once as obsolete and once under NRV, before proposing the combined adjustment.*
 
 **AUDIT SUMMARY**
 ```
@@ -714,9 +768,9 @@ End Sub
 │   ☐ Inventory in transit review (manual)                        │
 │                                                                 │
 │ Proposed Adjustments:                                           │
-│   • Increase obsolescence reserve: $5,500                       │
+│   • Increase obsolescence reserve: $2,313                       │
 │   • NRV write-down: $8,455                                      │
-│   • Total: $13,955                                              │
+│   • Total: $10,768                                              │
 │                                                                 │
 │ CONCLUSION:                                                     │
 │ [Document conclusion]                                           │
@@ -736,4 +790,4 @@ End Sub
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ AR](./accounts-receivable.md) | [➡️ PP&E](./ppe.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ AR](./accounts-receivable.md) | [➡️ Prepaid Expenses](./prepaids.md)

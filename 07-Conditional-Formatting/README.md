@@ -1,6 +1,6 @@
 # 🎨 Conditional Formatting - Complete Guide
 
-> **Automatically format cells based on their values - make data visual and insights instant**
+> **Automatically format cells based on their values - make data visual**
 
 ## 📋 Table of Contents
 
@@ -166,7 +166,7 @@ Matches: "Apple", "Pineapple", "apple pie"
 - Today
 - Tomorrow
 - Yesterday
-- Last 7 days
+- In the last 7 days
 - Last week
 - This week
 - Next week
@@ -176,12 +176,13 @@ Matches: "Apple", "Pineapple", "apple pie"
 
 **Example:** Highlight upcoming deadlines
 ```
-Date Occurring: Next 7 Days
+Date Occurring: Next week
 Format: Orange Fill
 ```
+"Next 7 days" is not a built-in choice. Use a formula rule: `=AND(A2>=TODAY(), A2<=TODAY()+7)`
 
 **Use Cases:**
-- Overdue items: Yesterday
+- Items due yesterday: Yesterday (for everything overdue, use the [overdue formula](#common-formula-examples))
 - This week tasks: This Week
 - Upcoming events: Next Week
 
@@ -202,6 +203,8 @@ Range: A2:A100
 Highlight: Duplicate
 Format: Light Red Fill
 ```
+
+**Caution:** Excel compares only the first 15 digits of long numbers, and COUNTIF treats number-like text the same way, so different 16-digit card or account numbers can be flagged as duplicates.
 
 **Find Unique Values:**
 ```
@@ -324,9 +327,10 @@ Data Bars: Gradient Fill - Blue
 **Example:** Progress bars 0-100%
 ```
 Minimum: Number 0
-Maximum: Number 100
+Maximum: Number 1
 Show Bar Only: Yes
 ```
+Percentages are stored as 0 to 1. Use a maximum of 100 only if the cells hold whole numbers such as 75.
 
 ---
 
@@ -413,10 +417,11 @@ Maximum: Highest Value - Green
 ```
 Range: E2:E50 (Performance scores)
 Icon Set: 3 Traffic Lights
-  Red: Bottom 33%
-  Yellow: Middle 33%
-  Green: Top 33%
+  Red: below 33% of the way from lowest to highest value
+  Yellow: 33% up to 67%
+  Green: 67% and above
 ```
+The default "Percent" type measures position in the *range of values*, not one third of the items. Choose "Percentile" for that.
 
 ### Customize Icon Sets
 
@@ -433,6 +438,7 @@ Icon Set: 3 Traffic Lights
 Green: >= 90
 Yellow: >= 70
 Red: < 70
+(Set Type to "Number" - the default is "Percent")
 ```
 
 **Change Icon Order:**
@@ -472,7 +478,7 @@ Use ANY Excel formula to determine formatting
 =A$1 = 100          // Row fixed, column relative
 ```
 
-**Formula MUST return TRUE or FALSE**
+**Formula MUST return TRUE or FALSE.** Write it for the top-left cell of the selected range.
 
 ---
 
@@ -496,14 +502,14 @@ Format: Green Fill
 **Weekend Highlighting**
 ```
 Range: A2:A100 (dates)
-Formula: =OR(WEEKDAY(A2)=1, WEEKDAY(A2)=7)
+Formula: =AND(A2<>"", WEEKDAY(A2,2)>5)
 Format: Light Blue Fill
 ```
 
 **Highlight Overdue Tasks**
 ```
 Range: A2:D100
-Formula: =AND($C2<TODAY(), $D2<>"Complete")
+Formula: =AND($C2<>"", $C2<TODAY(), $D2<>"Complete")
 Format: Red Fill
 (Due date passed AND not complete)
 ```
@@ -554,7 +560,7 @@ High Risk: =B2>100
   Format: Red
 Medium: =AND(B2>=50, B2<=100)
   Format: Yellow
-Low: =B2<50
+Low: =AND(B2<>"", B2<50)
   Format: Green
 ```
 
@@ -608,7 +614,9 @@ Low: =B2<50
 
 **Multiple Rules on Same Cell:**
 - Rules applied top to bottom
-- Later rules can override earlier ones
+- When two rules conflict (for example, two fill colors), the rule **higher** in the list wins
+- Non-conflicting formats are combined (for example, bold from one and fill from another)
+- New rules are added at the top
 - **Stop If True**: Stops checking remaining rules
 
 **Reorder Rules:**
@@ -616,10 +624,11 @@ Low: =B2<50
 
 **Example:**
 ```
-Rule 1: >100 = Green
-Rule 2: >1000 = Red
-Result: Values >1000 show Red (Rule 2 overrides)
+Rule 1 (top): >1000 = Red
+Rule 2:       >100 = Green
+Result: 1,500 shows Red; 500 shows Green
 ```
+In the opposite order, 1,500 would show Green because >100 is tested first.
 
 ---
 
@@ -659,7 +668,8 @@ Shows hot and cold months at glance
 
 ### Overdue Invoice Tracker
 ```
-Formula: =AND(DueDate<TODAY(), Status<>"Paid")
+Formula: =AND($C2<>"", $C2<TODAY(), $D2<>"Paid")
+(C = due date, D = status)
 Format: Red Fill with Bold Text
 Highlights unpaid overdue invoices
 ```
@@ -672,7 +682,7 @@ C: >=70 = Yellow
 D: >=60 = Orange
 F: <60 = Red
 
-Use: Icon Sets or multiple rules
+Use: multiple rules (icon sets allow at most 5 levels)
 ```
 
 ### Budget Variance Analysis
@@ -717,13 +727,12 @@ Use: Icon Sets (Traffic Lights)
 - ✅ Limit conditional formatting range
 - ✅ Use fewer rules
 - ✅ Avoid complex formulas
-- ✅ Turn off for printing if slow
+- ✅ Clear duplicate rules left behind by copy and paste
 
 ### Maintenance
 
 **Documentation:**
-- ✅ Name rules descriptively
-- ✅ Comment complex formulas
+- ✅ List the rules and their purpose on a notes sheet (rules have no name or comment field)
 - ✅ Keep rules simple when possible
 - ✅ Regular cleanup of unused rules
 
@@ -743,4 +752,4 @@ Use: Icon Sets (Traffic Lights)
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

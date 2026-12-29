@@ -29,11 +29,11 @@ The Home tab contains the most frequently used Excel commands, organized into se
 | **Cut** | Remove selection and place on clipboard | Alt+H, X | Ctrl+X |
 | **Copy** | Copy selection to clipboard | Alt+H, C | Ctrl+C |
 | **Paste** | Paste clipboard contents | Alt+H, V | Ctrl+V |
-| **Paste Values** | Paste only values (no formulas) | Alt+H, V, V | Ctrl+Alt+V, V |
+| **Paste Values** | Paste only values (no formulas) | Alt+H, V, V | Ctrl+Alt+V, V (365 also: Ctrl+Shift+V) |
 | **Paste Formulas** | Paste only formulas | Alt+H, V, F | Ctrl+Alt+V, F |
-| **Paste Formatting** | Paste only formatting | Alt+H, V, T | Ctrl+Alt+V, T |
+| **Paste Formatting** | Paste only formatting | Alt+H, V, R | Ctrl+Alt+V, T |
 | **Paste Special...** | Opens Paste Special dialog | Alt+H, V, S | Ctrl+Alt+V |
-| **Paste Link** | Paste as linked reference | Alt+H, V, L | - |
+| **Paste Link** | Paste as linked reference | Alt+H, V, N | - |
 | **Paste as Picture** | Paste as image | Alt+H, V, U | - |
 | **Format Painter** | Copy formatting to other cells | Alt+H, F, P | - |
 
@@ -44,7 +44,7 @@ The Home tab contains the most frequently used Excel commands, organized into se
 | **Formulas** | Only formulas | F |
 | **Values** | Only calculated values | V |
 | **Formats** | Only cell formatting | T |
-| **Comments** | Only cell comments | C |
+| **Comments and Notes** | Only comments and notes | C |
 | **Validation** | Only data validation rules | N |
 | **Column widths** | Only column width settings | W |
 | **Skip blanks** | Don't overwrite with empty cells | B |
@@ -67,15 +67,15 @@ The Home tab contains the most frequently used Excel commands, organized into se
 |------|-------------|--------------|---------------|
 | **Font dropdown** | Select font family | Alt+H, F, F | - |
 | **Font size dropdown** | Select font size | Alt+H, F, S | - |
-| **Increase Font Size** | Make text larger | Alt+H, F, G | Ctrl+Shift+> |
-| **Decrease Font Size** | Make text smaller | Alt+H, F, K | Ctrl+Shift+< |
+| **Increase Font Size** | Make text larger | Alt+H, F, G | - |
+| **Decrease Font Size** | Make text smaller | Alt+H, F, K | - |
 | **Bold** | Apply bold formatting | Alt+H, 1 | Ctrl+B |
 | **Italic** | Apply italic formatting | Alt+H, 2 | Ctrl+I |
 | **Underline** | Apply underline | Alt+H, 3 | Ctrl+U |
 | **Underline dropdown** | Single or double underline | Alt+H, 3, ↓ | - |
-| **Strikethrough** | Draw line through text | Alt+H, 4 | Ctrl+5 |
-| **Subscript** | Format as subscript | Alt+H, F, N, E | Ctrl+= |
-| **Superscript** | Format as superscript | Alt+H, F, N, P | Ctrl+Shift+= |
+| **Strikethrough** | Draw line through text | - | Ctrl+5 |
+| **Subscript** | Format as subscript | Alt+H, F, N, then choose Subscript | - |
+| **Superscript** | Format as superscript | Alt+H, F, N, then choose Superscript | - |
 | **Border dropdown** | Apply cell borders | Alt+H, B | - |
 | **Fill Color** | Background color of cell | Alt+H, H | - |
 | **Font Color** | Text color | Alt+H, F, C | - |
@@ -113,19 +113,19 @@ The Home tab contains the most frequently used Excel commands, organized into se
 | **Bottom Align** | Align to bottom of cell | Alt+H, A, B | - |
 | **Orientation** | Rotate text | Alt+H, F, Q | - |
 | **Wrap Text** | Display text on multiple lines | Alt+H, W | - |
-| **Merge & Center** | Combine cells and center | Alt+H, M, C | - |
+| **Merge & Center** | Combine cells and center. Keeps only the upper-left value | Alt+H, M, C | - |
 | **Merge Across** | Merge each row separately | Alt+H, M, A | - |
 | **Merge Cells** | Merge without centering | Alt+H, M, M | - |
 | **Unmerge Cells** | Split merged cells | Alt+H, M, U | - |
 | **Decrease Indent** | Move text left | Alt+H, 5 | - |
 | **Increase Indent** | Move text right | Alt+H, 6 | - |
-| **Alignment Dialog** | Opens Format Cells > Alignment | Alt+H, A, A | Ctrl+1 |
+| **Alignment Dialog** | Opens Format Cells > Alignment | Alt+H, F, A | Ctrl+1 |
 
 ### Orientation Options (Alt+H, F, Q, then...)
 | Option | Key |
 |--------|-----|
-| **Angle Counterclockwise** | A |
-| **Angle Clockwise** | B |
+| **Angle Counterclockwise** | O |
+| **Angle Clockwise** | L |
 | **Vertical Text** | V |
 | **Rotate Text Up** | U |
 | **Rotate Text Down** | D |
@@ -140,26 +140,30 @@ The Home tab contains the most frequently used Excel commands, organized into se
 | **Number Format dropdown** | Select format type | Alt+H, N | - |
 | **Accounting Format** | $ with decimals | Alt+H, A, N | - |
 | **Percent Style** | Convert to percentage | Alt+H, P | Ctrl+Shift+% |
-| **Comma Style** | Add thousands separator | Alt+H, K | Ctrl+Shift+! |
+| **Comma Style** | Accounting-style thousands separator | Alt+H, K | - (Ctrl+Shift+! applies the Number format instead) |
 | **Increase Decimal** | Add decimal place | Alt+H, 0 | - |
 | **Decrease Decimal** | Remove decimal place | Alt+H, 9 | - |
-| **Number Dialog** | Opens Format Cells > Number | Alt+H, O, E | Ctrl+1 |
+| **Number Dialog** | Opens Format Cells > Number | Alt+H, F, M | Ctrl+1 |
 
 ### Number Format Dropdown (Alt+H, N, then...)
-| Format | Key | Example |
-|--------|-----|---------|
-| **General** | G | 1234.5 |
-| **Number** | N | 1,234.50 |
-| **Currency** | C | $1,234.50 |
-| **Accounting** | A | $ 1,234.50 |
-| **Short Date** | D | 1/15/2024 |
-| **Long Date** | L | Monday, January 15, 2024 |
-| **Time** | T | 1:30:00 PM |
-| **Percentage** | P | 15.50% |
-| **Fraction** | F | 1/2 |
-| **Scientific** | S | 1.23E+03 |
-| **Text** | X | 001234 |
-| **More Number Formats...** | M | - |
+Use the arrow keys and Enter to choose a format. Several formats also have a direct shortcut:
+
+| Format | Shortcut | Dropdown example |
+|--------|----------|------------------|
+| **General** | Ctrl+Shift+~ | 1234.5 |
+| **Number** | Ctrl+Shift+! (adds thousands separator) | 1234.50 |
+| **Currency** | Ctrl+Shift+$ | $1,234.50 |
+| **Accounting** | - | $ 1,234.50 |
+| **Short Date** | Ctrl+Shift+# (applies d-mmm-yy) | 1/15/2024 |
+| **Long Date** | - | Monday, January 15, 2024 |
+| **Time** | Ctrl+Shift+@ (applies h:mm AM/PM) | 1:30:00 PM |
+| **Percentage** | Ctrl+Shift+% (no decimals) | 15.50% |
+| **Fraction** | - | 1/2 |
+| **Scientific** | Ctrl+Shift+^ | 1.23E+03 |
+| **Text** | - | 001234 |
+| **More Number Formats...** | Ctrl+1 | - |
+
+> Formatting changes only how a number looks. `1.005` shown as `1.01` still calculates as `1.005`. Use `ROUND` when the stored amount must match the displayed amount.
 
 ---
 
@@ -213,15 +217,15 @@ Opens style gallery. Use arrow keys to select, Enter to apply.
 | **Column Width...** | W | Set exact column width |
 | **AutoFit Column Width** | I | Fit column to content |
 | **Default Width...** | D | Set default column width |
-| **Hide Rows** | R | Hide selected rows |
-| **Hide Columns** | C | Hide selected columns |
+| **Hide Rows** | U, R | Hide selected rows |
+| **Hide Columns** | U, C | Hide selected columns |
 | **Hide Sheet** | U, S | Hide active sheet |
-| **Unhide Rows** | O, R | Show hidden rows |
-| **Unhide Columns** | O, L | Show hidden columns |
-| **Unhide Sheet** | O, H | Show hidden sheets |
+| **Unhide Rows** | U, O | Show hidden rows |
+| **Unhide Columns** | U, L | Show hidden columns |
+| **Unhide Sheet** | U, H | Show hidden sheets |
 | **Rename Sheet** | R | Rename active sheet |
 | **Tab Color** | T | Color sheet tab |
-| **Protect Sheet...** | P | Password protect |
+| **Protect Sheet...** | P | Limit editing (not a security feature) |
 | **Lock Cell** | L | Toggle cell lock |
 | **Format Cells...** | E | Open Format Cells dialog |
 
@@ -248,11 +252,11 @@ Opens style gallery. Use arrow keys to select, Enter to apply.
 | **Clear Comments** | Remove comments | Alt+H, E, M | - |
 | **Clear Hyperlinks** | Remove links | Alt+H, E, L | - |
 
-### Sort & Filter (Alt+H, S, O, then...)
+### Sort & Filter (Alt+H, S, then...)
 | Option | Key | Description |
 |--------|-----|-------------|
-| **Sort A to Z** | A | Ascending sort |
-| **Sort Z to A** | D | Descending sort |
+| **Sort A to Z** | S | Ascending sort |
+| **Sort Z to A** | O | Descending sort |
 | **Custom Sort...** | U | Multi-level sort |
 | **Filter** | F | Toggle AutoFilter |
 | **Clear** | C | Remove filter criteria |
@@ -267,16 +271,18 @@ Opens style gallery. Use arrow keys to select, Enter to apply.
 | **Go To...** | G | Ctrl+G or F5 |
 | **Go To Special...** | S | Ctrl+G, then Special |
 | **Formulas** | U | - |
-| **Notes** | O | - |
+| **Notes** | M | - |
 | **Conditional Formatting** | C | - |
 | **Constants** | N | - |
 | **Data Validation** | V | - |
-| **Select Objects** | T | - |
+| **Select Objects** | O | - |
 | **Selection Pane...** | P | - |
 
 ---
 
 ## Complete Alt Shortcut Reference
+
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
 
 ### Essential Home Tab Shortcuts
 
@@ -299,7 +305,7 @@ Opens style gallery. Use arrow keys to select, Enter to apply.
 | Merge & Center | Alt+H, M, C | - |
 | Number Format | Alt+H, N | - |
 | Percent | Alt+H, P | Ctrl+Shift+% |
-| Comma Style | Alt+H, K | Ctrl+Shift+! |
+| Comma Style | Alt+H, K | - |
 | Conditional Formatting | Alt+H, L | - |
 | Format as Table | Alt+H, T | Ctrl+T |
 | Cell Styles | Alt+H, J | - |
@@ -309,7 +315,7 @@ Opens style gallery. Use arrow keys to select, Enter to apply.
 | AutoSum | Alt+H, U, S | Alt+= |
 | Fill | Alt+H, F, I | - |
 | Clear | Alt+H, E | - |
-| Sort & Filter | Alt+H, S, O | - |
+| Sort & Filter | Alt+H, S | - |
 | Find & Select | Alt+H, F, D | Ctrl+F |
 
 ---

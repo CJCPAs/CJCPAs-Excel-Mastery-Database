@@ -7,12 +7,12 @@
 | I want to... | Use this function |
 |--------------|-------------------|
 | Make a decision based on condition | [IF](./IF.md) |
-| Check multiple conditions | [IFS](./IFS.md), [IF](./IF.md) with [AND](./AND.md)/[OR](./OR.md) |
-| Handle errors gracefully | [IFERROR](./IFERROR.md), [IFNA](./IFNA.md) |
-| Match a value to options | [SWITCH](./SWITCH.md) |
-| Test if all conditions are true | [AND](./AND.md) |
-| Test if any condition is true | [OR](./OR.md) |
-| Create reusable formulas | [LET](./LET.md), [LAMBDA](./LAMBDA.md) |
+| Check multiple conditions | [IFS](../../01-Functions/Logical/README.md#ifs), [IF](./IF.md) with [AND](../../01-Functions/Logical/README.md#and)/[OR](../../01-Functions/Logical/README.md#or) |
+| Handle errors gracefully | [IFERROR](./IFERROR.md), [IFNA](../../01-Functions/Logical/README.md#ifna) |
+| Match a value to options | [SWITCH](../../01-Functions/Logical/README.md#switch) |
+| Test if all conditions are true | [AND](../../01-Functions/Logical/README.md#and) |
+| Test if any condition is true | [OR](../../01-Functions/Logical/README.md#or) |
+| Name steps or create reusable formulas | LET, LAMBDA |
 
 ---
 
@@ -22,40 +22,42 @@
 | Function | Description | Example |
 |----------|-------------|---------|
 | [IF](./IF.md) | Returns value based on condition | `=IF(A1>10,"High","Low")` |
-| [IFS](./IFS.md) | Multiple IF conditions (no nesting) | `=IFS(A1>=90,"A",A1>=80,"B",TRUE,"C")` |
-| [SWITCH](./SWITCH.md) | Match value against options | `=SWITCH(A1,1,"Jan",2,"Feb",3,"Mar")` |
+| [IFS](../../01-Functions/Logical/README.md#ifs) | Multiple IF conditions (no nesting) | `=IFS(A1>=90,"A",A1>=80,"B",TRUE,"C")` |
+| [SWITCH](../../01-Functions/Logical/README.md#switch) | Match value against options | `=SWITCH(A1,1,"Jan",2,"Feb",3,"Mar")` |
 
 ### Error Handling
 | Function | Description | Example |
 |----------|-------------|---------|
 | [IFERROR](./IFERROR.md) | Catch any error | `=IFERROR(A1/B1,"Error")` |
-| [IFNA](./IFNA.md) | Catch only #N/A | `=IFNA(VLOOKUP(...),"Not found")` |
+| [IFNA](../../01-Functions/Logical/README.md#ifna) | Catch only #N/A | `=IFNA(VLOOKUP(...),"Not found")` |
 
 ### Condition Testing
 | Function | Description | Example |
 |----------|-------------|---------|
-| [AND](./AND.md) | TRUE if all conditions TRUE | `=AND(A1>10,B1<20)` |
-| [OR](./OR.md) | TRUE if any condition TRUE | `=OR(A1="Yes",A1="Y")` |
-| [NOT](./NOT.md) | Reverses TRUE/FALSE | `=NOT(A1="Complete")` |
-| [XOR](./XOR.md) | TRUE if odd number TRUE | `=XOR(A1,B1,C1)` |
+| [AND](../../01-Functions/Logical/README.md#and) | TRUE if all conditions TRUE | `=AND(A1>10,B1<20)` |
+| [OR](../../01-Functions/Logical/README.md#or) | TRUE if any condition TRUE | `=OR(A1="Yes",A1="Y")` |
+| [NOT](../../01-Functions/Logical/README.md#not) | Reverses TRUE/FALSE | `=NOT(A1="Complete")` |
+| [XOR](../../01-Functions/Logical/README.md#xor) | TRUE if odd number TRUE | `=XOR(A1,B1,C1)` |
 
 ### Boolean Values
 | Function | Description | Example |
 |----------|-------------|---------|
-| [TRUE](./TRUE.md) | Returns TRUE | `=TRUE()` |
-| [FALSE](./FALSE.md) | Returns FALSE | `=FALSE()` |
+| [TRUE](../../01-Functions/Logical/README.md#true--false) | Returns TRUE | `=TRUE()` |
+| [FALSE](../../01-Functions/Logical/README.md#true--false) | Returns FALSE | `=FALSE()` |
 
-### Advanced Functions (Excel 365)
+### Advanced Functions (Excel 2021+ / 2024+ / 365)
+LET needs Excel 2021 or later. LAMBDA and the helpers below it (MAP through BYCOL) need Excel 2024 or later, or Microsoft 365. They are not in Excel 2021.
+
 | Function | Description | Example |
 |----------|-------------|---------|
-| [LET](./LET.md) | Define named calculations | `=LET(x,A1*2,y,x+5,y*2)` |
-| [LAMBDA](./LAMBDA.md) | Create custom functions | `=LAMBDA(x,x^2)` |
-| [MAP](./MAP.md) | Apply function to array | `=MAP(A1:A10,LAMBDA(x,x*2))` |
-| [REDUCE](./REDUCE.md) | Reduce array to single value | `=REDUCE(0,A1:A5,LAMBDA(a,b,a+b))` |
-| [SCAN](./SCAN.md) | Cumulative calculation | `=SCAN(0,A1:A5,LAMBDA(a,b,a+b))` |
-| [MAKEARRAY](./MAKEARRAY.md) | Generate array with function | Complex |
-| [BYROW](./BYROW.md) | Apply function to each row | `=BYROW(Data,LAMBDA(r,SUM(r)))` |
-| [BYCOL](./BYCOL.md) | Apply function to each column | `=BYCOL(Data,LAMBDA(c,MAX(c)))` |
+| LET | Define named calculations | `=LET(x,A1*2,y,x+5,y*2)` |
+| LAMBDA | Create custom functions | `=LAMBDA(x,x^2)(5)` → 25. Without the `(5)` a cell shows #CALC!; save the LAMBDA in Name Manager to reuse it |
+| MAP | Apply function to array | `=MAP(A1:A10,LAMBDA(x,x*2))` |
+| REDUCE | Reduce array to single value | `=REDUCE(0,A1:A5,LAMBDA(a,b,a+b))` |
+| SCAN | Cumulative calculation | `=SCAN(0,A1:A5,LAMBDA(a,b,a+b))` |
+| MAKEARRAY | Generate array with function | `=MAKEARRAY(3,3,LAMBDA(r,c,r*c))` |
+| BYROW | Apply function to each row | `=BYROW(Data,LAMBDA(r,SUM(r)))` |
+| BYCOL | Apply function to each column | `=BYCOL(Data,LAMBDA(c,MAX(c)))` |
 
 ---
 
@@ -88,7 +90,7 @@
 
 ### Safe Division
 ```excel
-=IFERROR(A1/B1, 0)
+=IF(B1=0, "n/a", A1/B1)
 ```
 
 ### Safe Lookup
@@ -96,7 +98,7 @@
 =IFERROR(VLOOKUP(A1, Table, 2, FALSE), "Not found")
 ```
 
-### LET for Readable Formulas
+### LET for Readable Formulas (Excel 2021+ / 365)
 ```excel
 =LET(
     sales, SUM(B:B),

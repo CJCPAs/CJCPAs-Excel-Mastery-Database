@@ -2,6 +2,8 @@
 
 > **Extract, combine, clean, and transform text data**
 
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
+
 ## Quick Solutions
 
 | I want to... | Solution |
@@ -46,6 +48,7 @@
 ```
 
 ### Three-Part Split (First, Middle, Last)
+The Middle formula gives `#VALUE!` when a name has only two parts. Suffixes (Jr, III) come out as the last name, so review the results.
 ```excel
 First:  =LEFT(A1, FIND(" ",A1)-1)
 Middle: =MID(A1, FIND(" ",A1)+1, FIND(" ",A1,FIND(" ",A1)+1)-FIND(" ",A1)-1)
@@ -57,7 +60,9 @@ Last:   =TRIM(RIGHT(SUBSTITUTE(A1," ",REPT(" ",100)),100))
 2. Press Ctrl+E
 3. Excel fills the rest automatically
 
-### Excel 365: TEXTSPLIT
+Flash Fill guesses the pattern and its results do not update. Spot-check them.
+
+### Excel 2024+ / 365: TEXTSPLIT
 ```excel
 =TEXTSPLIT(A1, " ")
 ```
@@ -70,8 +75,8 @@ Returns array: `{"John", "Smith"}` (spills to columns)
 ### Basic Concatenation
 ```excel
 =A1 & " " & B1                          → "John Smith"
-=CONCAT(A1, " ", B1)                    → "John Smith"
-=A1 & ", " & B1                         → "Smith, John"
+=CONCAT(A1, " ", B1)                    → "John Smith" (Excel 2019+; CONCATENATE before that)
+=B1 & ", " & A1                         → "Smith, John"
 ```
 
 ### TEXTJOIN with Delimiter (Excel 2019+)
@@ -166,6 +171,7 @@ Where N = word number (1, 2, 3...)
 ```excel
 =TRIM(CLEAN(A1))    → Both in one
 ```
+Neither removes the non-breaking space common in web data. See [Data Cleaning](../data-cleaning/README.md#clean-imported-data).
 
 ### Remove Specific Characters
 ```excel
@@ -181,14 +187,16 @@ Where N = word number (1, 2, 3...)
 
 ### Remove Line Breaks
 ```excel
-=SUBSTITUTE(SUBSTITUTE(A1, CHAR(10), " "), CHAR(13), " ")
+=TRIM(SUBSTITUTE(SUBSTITUTE(A1, CHAR(10), " "), CHAR(13), " "))
 ```
 
 ### Clean Phone Numbers (Keep Only Digits)
 ```excel
 =TEXTJOIN("",TRUE,IF(ISNUMBER(MID(A1,ROW(INDIRECT("1:"&LEN(A1))),1)+0),MID(A1,ROW(INDIRECT("1:"&LEN(A1))),1),""))
 ```
-Or simpler with multiple SUBSTITUTE for common characters.
+Needs Excel 2019+. In Excel 2019 and earlier, confirm this formula with Ctrl+Shift+Enter.
+
+Simpler in Excel 365: `=REGEXREPLACE(A1,"[^0-9]","")`. In any version, use nested SUBSTITUTE for the common characters.
 
 ---
 
@@ -252,22 +260,25 @@ Or simpler with multiple SUBSTITUTE for common characters.
 ### Check if Text Contains
 ```excel
 =ISNUMBER(SEARCH("find", A1))           → TRUE if found
-=IF(ISNUMBER(SEARCH("LLC", A1)), "Corporation", "Individual")
+=IF(ISNUMBER(SEARCH("LLC", A1)), "Name contains LLC", "No LLC in name")
 ```
+A name does not tell you how a payee is taxed. An LLC can be a disregarded entity, a partnership, or a corporation. Use Form W-9, not a name search, to decide who gets a Form 1099.
 
 ---
 
 ## Extract Numbers
 
-### Extract Numbers Only (Excel 365)
+### Extract Numbers Only (Excel 2021+ / 365)
 ```excel
 =TEXTJOIN("",TRUE,IF(ISNUMBER(--MID(A1,SEQUENCE(LEN(A1)),1)),MID(A1,SEQUENCE(LEN(A1)),1),""))
 ```
+Returns the digits as text. It drops decimal points and minus signs and joins separate numbers: "Inv 12 for $3.50" becomes "12350". Do not use it on amounts. In Excel 365, `=REGEXREPLACE(A1,"[^0-9]","")` does the same.
 
 ### Extract First Number from Text
 ```excel
 =LOOKUP(9.99E+307,--("0"&MID(A1,MIN(SEARCH({0,1,2,3,4,5,6,7,8,9},A1&"0123456789")),ROW(INDIRECT("1:"&LEN(A1))))))
 ```
+Returns 0 if there is no number, and ignores a minus sign. Text that looks like a date or scientific notation (such as "10/3/2026" or "5E3") can give an unexpected number, so test it on your data first.
 
 ### Simpler: Extract Known Pattern
 If format is consistent like "ABC-123":
@@ -329,8 +340,10 @@ Converts "$1,234.56" to 1234.56
 
 ### Preserve as Text (for IDs)
 ```excel
-=TEXT(A1, "@")              → Keeps leading zeros
+=A1 & ""                    → Keeps leading zeros only if A1 is already text
+=TEXT(A1, "00000")          → Restores zeros when you know the full length
 ```
+If Excel has already turned `00123` into `123`, the zeros are gone. Format the column as Text **before** entering or importing IDs.
 
 ### Remove Leading Zeros
 ```excel
@@ -352,17 +365,18 @@ Converts "$1,234.56" to 1234.56
 ```excel
 =TEXT(A1, "(###) ###-####")
 ```
-Note: May not work if stored as number > 9999999999
+A1 must hold exactly 10 digits and no punctuation. An 11-digit number that starts with 1 needs the International formula below
 
 ### Strip Formatting and Reformat
 ```excel
 Step 1 - Remove all formatting:
-=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")," ","")
+=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")," ",""),".","")
 
 Step 2 - Reformat clean number
 ```
 
 ### Handle International (+1)
+A1 must contain digits only. This handles US and Canadian numbers (10 digits, or 11 starting with 1), not other countries.
 ```excel
 =IF(LEN(A1)=11, "+"&LEFT(A1,1)&" ("&MID(A1,2,3)&") "&MID(A1,5,3)&"-"&RIGHT(A1,4),
    "("&LEFT(A1,3)&") "&MID(A1,4,3)&"-"&RIGHT(A1,4))
@@ -376,10 +390,11 @@ Step 2 - Reformat clean number
 ```excel
 =TEXTJOIN("",1,MID(A1,LEN(A1)-ROW(INDIRECT("1:"&LEN(A1)))+1,1))
 ```
+Needs Excel 2019+. In Excel 2019 and earlier, confirm this formula with Ctrl+Shift+Enter.
 
 ### Remove Duplicate Words
 ```excel
-(Requires helper columns or complex array formula - use Power Query for best results)
+=TEXTJOIN(" ", TRUE, UNIQUE(TEXTSPLIT(A1, " "), TRUE))     → Excel 2024+ / 365
 ```
 
 ### Extract Initials
@@ -390,13 +405,14 @@ Step 2 - Reformat clean number
 
 ### Count Specific Character
 ```excel
-=LEN(A1)-LEN(SUBSTITUTE(A1,"a",""))     → Count of "a" in cell
+=LEN(A1)-LEN(SUBSTITUTE(A1,"a",""))     → Count of "a" in cell (case-sensitive)
 ```
 
 ### Count Words
 ```excel
-=LEN(TRIM(A1))-LEN(SUBSTITUTE(TRIM(A1)," ",""))+1
+=IF(TRIM(A1)="", 0, LEN(TRIM(A1))-LEN(SUBSTITUTE(TRIM(A1)," ",""))+1)
 ```
+The `IF` returns 0 for a blank cell.
 
 ---
 

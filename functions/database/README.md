@@ -36,6 +36,8 @@
 ```
 Sums Sales where criteria match.
 
+**Watch out:** a plain text criterion such as `North` matches anything that *begins with* "North", including "Northeast". For an exact match, type `="=North"` in the criteria cell.
+
 ### Multiple Criteria (AND)
 | Region | Sales |
 |--------|-------|

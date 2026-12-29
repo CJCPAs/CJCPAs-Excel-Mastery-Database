@@ -1,6 +1,6 @@
 # Accounts Receivable Audit VBA
 
-> **AR Audit Automation** - Complete VBA procedures for auditing receivables per GAAS/GAAP
+> **AR Audit Automation** - VBA starting points for receivables audit procedures under GAAS/GAAP
 
 ---
 
@@ -31,6 +31,8 @@ General ledger detail for AR accounts
 | G | `Credit` | 0 |
 | H | `Source` | AR |
 
+`GL_Detail` needs an opening-balance line (or all activity since inception) for the balance to tie. Keep the allowance account out of the 11xx range, or exclude it from the export: the macro nets every 11xx account and compares the total to **gross** receivables.
+
 ### Input Sheet 2: `AR_Aging`
 Accounts receivable aging report
 
@@ -43,10 +45,12 @@ Accounts receivable aging report
 | E | `Due_Date` | 12/15/2024 |
 | F | `Amount` | 10000 |
 | G | `Current` | 0 |
-| H | `1_30_Days` | 0 |
-| I | `31_60_Days` | 10000 |
+| H | `1_30_Days` | 10000 |
+| I | `31_60_Days` | 0 |
 | J | `61_90_Days` | 0 |
 | K | `Over_90_Days` | 0 |
+
+Buckets are days **past due** at period end (this invoice was due 12/15/2024, so it is 16 days past due at 12/31/2024). Enter amounts as numbers, not text.
 
 ### Input Sheet 3: `Subsequent_Receipts`
 Cash receipts after year-end
@@ -88,6 +92,10 @@ Sub AuditAccountsReceivable()
     '   - Cutoff (sales around year-end)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsAR As Worksheet
     Dim wsReceipts As Worksheet
@@ -99,11 +107,13 @@ Sub AuditAccountsReceivable()
     Const MATERIALITY As Double = 50000
     Const TRIVIAL As Double = 2500
     Const CONFIRM_THRESHOLD As Double = 10000  ' Confirm balances over this
-    Const ALLOWANCE_RATE_CURRENT As Double = 0.01      ' 1% current
-    Const ALLOWANCE_RATE_30 As Double = 0.05           ' 5% 1-30 days
-    Const ALLOWANCE_RATE_60 As Double = 0.1            ' 10% 31-60 days
-    Const ALLOWANCE_RATE_90 As Double = 0.25           ' 25% 61-90 days
-    Const ALLOWANCE_RATE_OVER90 As Double = 0.5        ' 50% over 90 days
+    ' Loss rates are PLACEHOLDERS. Replace with the entity's own loss history adjusted for
+    ' current conditions and forecasts (ASC 326)
+    Const ALLOWANCE_RATE_CURRENT As Double = 0.005      ' 0.5% current
+    Const ALLOWANCE_RATE_30 As Double = 0.01           ' 1% 1-30 days
+    Const ALLOWANCE_RATE_60 As Double = 0.03            ' 3% 31-60 days
+    Const ALLOWANCE_RATE_90 As Double = 0.1           ' 10% 61-90 days
+    Const ALLOWANCE_RATE_OVER90 As Double = 0.35        ' 35% over 90 days
 
     ' Validate required sheets
     On Error Resume Next
@@ -119,9 +129,12 @@ Sub AuditAccountsReceivable()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("AR_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("AR_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "AR_Audit"
@@ -136,7 +149,7 @@ Sub AuditAccountsReceivable()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
         .Range("A4").Value = "Materiality: " & Format(MATERIALITY, "$#,##0")
 
@@ -160,7 +173,8 @@ Sub AuditAccountsReceivable()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
         For i = 2 To lastRow
-            If Left(wsGL.Cells(i, 3).Value, 2) = "11" Then  ' AR accounts
+            If Left(wsGL.Cells(i, 3).Value, 2) = "11" And _
+               OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then  ' AR accounts
                 glBalance = glBalance + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
             End If
         Next i
@@ -244,6 +258,17 @@ Sub AuditAccountsReceivable()
         Next i
 
         totalAR = bucketCurrent + bucket30 + bucket60 + bucket90 + bucketOver90
+
+        If totalAR = 0 Then
+            Application.ScreenUpdating = True
+            MsgBox "Aging bucket columns G:K total zero. Check AR_Aging.", vbCritical
+            Exit Sub
+        End If
+
+        If Abs(totalAR - subBalance) >= 1 Then
+            .Cells(auditRow, 7).Value = "BUCKETS DO NOT FOOT TO AMOUNT: " & Format(totalAR - subBalance, "#,##0.00")
+            .Cells(auditRow, 7).Interior.Color = RGB(255, 199, 206)
+        End If
 
         ' Output aging
         .Cells(auditRow, 1).Value = "Current"
@@ -379,7 +404,7 @@ Sub AuditAccountsReceivable()
             If custBalance >= CONFIRM_THRESHOLD Then
                 ' Get customer name
                 For i = 2 To lastRow
-                    If wsAR.Cells(i, 1).Value = key Then
+                    If CStr(wsAR.Cells(i, 1).Value) = key Then
                         custName = wsAR.Cells(i, 2).Value
                         Exit For
                     End If
@@ -414,6 +439,7 @@ Sub AuditAccountsReceivable()
 
         ' Format
         .Range(.Cells(confStart, 2), .Cells(auditRow, 2)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
+        .Cells(auditRow - 1, 2).NumberFormat = "0"  ' Customer count, not dollars
         .Range(.Cells(confStart, 3), .Cells(auditRow - 3, 3)).NumberFormat = "0.0%"
 
         auditRow = auditRow + 3
@@ -447,19 +473,35 @@ Sub AuditAccountsReceivable()
             Dim recLastRow As Long
             recLastRow = wsReceipts.Cells(wsReceipts.Rows.Count, "A").End(xlUp).Row
 
+            ' Index the invoices open at Y/E, so collections of new-year invoices are not counted
+            Dim openInv As Object
+            Set openInv = CreateObject("Scripting.Dictionary")
+            For i = 2 To lastRow
+                openInv(CStr(wsAR.Cells(i, 1).Value) & "|" & CStr(wsAR.Cells(i, 3).Value)) = True
+            Next i
+
             ' Create collection dictionary
             Dim collDict As Object
             Set collDict = CreateObject("Scripting.Dictionary")
+            Dim lastRecDict As Object  ' Date of the last receipt listed per customer
+            Set lastRecDict = CreateObject("Scripting.Dictionary")
 
             For i = 2 To recLastRow
                 custID = wsReceipts.Cells(i, 2).Value
                 Dim collAmt As Double
                 collAmt = wsReceipts.Cells(i, 5).Value
 
-                If collDict.Exists(custID) Then
-                    collDict(custID) = collDict(custID) + collAmt
-                Else
-                    collDict.Add custID, collAmt
+                Dim afterYE As Boolean
+                afterYE = False
+                If IsDate(wsReceipts.Cells(i, 1).Value) Then afterYE = (CDate(wsReceipts.Cells(i, 1).Value) >= yearEnd + 1)
+
+                If afterYE And openInv.Exists(custID & "|" & CStr(wsReceipts.Cells(i, 4).Value)) Then
+                    If collDict.Exists(custID) Then
+                        collDict(custID) = collDict(custID) + collAmt
+                    Else
+                        collDict.Add custID, collAmt
+                    End If
+                    lastRecDict(custID) = wsReceipts.Cells(i, 1).Value
                 End If
             Next i
 
@@ -474,7 +516,7 @@ Sub AuditAccountsReceivable()
                 If custBalance >= CONFIRM_THRESHOLD Then
                     ' Get customer name and collection
                     For i = 2 To lastRow
-                        If wsAR.Cells(i, 1).Value = key Then
+                        If CStr(wsAR.Cells(i, 1).Value) = key Then
                             custName = wsAR.Cells(i, 2).Value
                             Exit For
                         End If
@@ -490,6 +532,7 @@ Sub AuditAccountsReceivable()
                     .Cells(auditRow, 2).Value = custBalance
                     .Cells(auditRow, 3).Value = collected
                     .Cells(auditRow, 4).Value = collected / custBalance
+                    If lastRecDict.Exists(key) Then .Cells(auditRow, 5).Value = lastRecDict(key)
 
                     collectedTotal = collectedTotal + collected
                     testedTotal = testedTotal + custBalance
@@ -527,11 +570,11 @@ Sub AuditAccountsReceivable()
             auditRow = auditRow + 1
 
             .Cells(auditRow, 1).Value = "Collection Rate:"
-            .Cells(auditRow, 2).Value = collectedTotal / testedTotal
+            If testedTotal <> 0 Then .Cells(auditRow, 2).Value = collectedTotal / testedTotal
             .Cells(auditRow, 2).NumberFormat = "0.0%"
 
             ' Format
-            .Range(.Cells(subStart, 2), .Cells(auditRow - 2, 3)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
+            .Range(.Cells(subStart, 2), .Cells(auditRow - 1, 3)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
             .Range(.Cells(subStart, 4), .Cells(auditRow - 4, 4)).NumberFormat = "0.0%"
 
             auditRow = auditRow + 3
@@ -563,7 +606,7 @@ Sub AuditAccountsReceivable()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Confirmation selection"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Subsequent receipts testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsReceipts Is Nothing, ChrW(9744), ChrW(10003)) & " Subsequent receipts testing"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Send confirmations (manual)"
         auditRow = auditRow + 1
@@ -590,6 +633,16 @@ Sub AuditAccountsReceivable()
            "Review the AR_Audit worksheet.", vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -602,6 +655,10 @@ Sub GenerateARConfirmations()
     ' Generate AR Confirmation Letters
     ' Creates individual confirmation requests
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsAR As Worksheet
     Dim wsConf As Worksheet
@@ -658,11 +715,17 @@ Sub GenerateARConfirmations()
             confNum = confNum + 1
 
             Set wsConf = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
+            On Error Resume Next
             wsConf.Name = "ARConf-" & confNum
+            If Err.Number <> 0 Then
+                ' Name already used by an earlier run: keep Excel's default sheet name
+                Err.Clear
+            End If
+            On Error GoTo 0
 
             With wsConf
-                .Range("A1").Value = "[YOUR FIRM NAME]"
-                .Range("A2").Value = "[Your Address]"
+                .Range("A1").Value = "[CLIENT COMPANY LETTERHEAD]"  ' The client signs the request; the auditor controls mailing
+                .Range("A2").Value = "[Client Address]"
 
                 .Range("A4").Value = Format(Date, "mmmm d, yyyy")
 
@@ -675,7 +738,7 @@ Sub GenerateARConfirmations()
                 .Range("A12").Value = "Dear Sir or Madam:"
 
                 .Range("A14").Value = "Our auditors are conducting an audit of our financial statements. Please confirm"
-                .Range("A15").Value = "directly to them the amount you owed us as of December 31, " & Year(Date) & "."
+                .Range("A15").Value = "directly to them the amount you owed us as of " & Format(yearEnd, "mmmm d, yyyy") & "."
 
                 .Range("A17").Value = "According to our records, your balance was:"
                 .Range("A19").Value = Format(custData(1), "$#,##0.00")
@@ -717,6 +780,10 @@ Sub TestSalesCutoff()
     ' Tests revenue transactions around year-end
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsCutoff As Worksheet
     Dim lastRow As Long
@@ -735,9 +802,12 @@ Sub TestSalesCutoff()
     End If
 
     ' Create cutoff worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Sales_Cutoff").Delete
+    Set wsCutoff = ThisWorkbook.Sheets("Sales_Cutoff")
     On Error GoTo 0
+    If Not wsCutoff Is Nothing Then Exit Sub
 
     Set wsCutoff = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsCutoff.Name = "Sales_Cutoff"
@@ -764,9 +834,6 @@ Sub TestSalesCutoff()
         .Range("A4:H4").Font.Color = RGB(255, 255, 255)
 
         cutoffRow = 5
-
-        Dim yearEnd As Date
-        yearEnd = DateSerial(Year(Date), 12, 31)
 
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
@@ -829,6 +896,8 @@ End Sub
 
 ## Output Examples
 
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
+
 ### Generated `AR_Audit` Worksheet
 
 **TEST 1: GL TO SUB-LEDGER RECONCILIATION**
@@ -842,7 +911,7 @@ End Sub
 ├────────────────────────────────┬────────────────┬────────────────┬──────────────────┤
 │ Description                    │ Amount         │ Reference      │ Status           │
 ├────────────────────────────────┼────────────────┼────────────────┼──────────────────┤
-│ GL Balance - Account 1200      │ $1,245,680     │ TB             │                  │
+│ GL Balance - Accounts 1100-1199│ $1,245,680     │ TB             │                  │
 │ AR Aging Sub-Ledger Total      │ $1,245,680     │ Aging Report   │                  │
 │ Difference                     │ $0.00          │                │ ✓ RECONCILED     │
 └────────────────────────────────┴────────────────┴────────────────┴──────────────────┘
@@ -859,20 +928,20 @@ End Sub
 │ 1-30 Days    │ $215,340       │ 17.3%      │ 1.0%           │ $2,153         │ ✓ Normal              │
 │ 31-60 Days   │ $98,500        │ 7.9%       │ 3.0%           │ $2,955         │ ✓ Normal              │
 │ 61-90 Days   │ $45,620        │ 3.7%       │ 10.0%          │ $4,562         │ ⚠ Monitor             │
-│ Over 90 Days │ $29,800        │ 2.4%       │ 35.0%          │ $10,430        │ ✗ HIGH RISK           │
+│ Over 90 Days │ $29,800        │ 2.4%       │ 35.0%          │ $10,430        │ ⚠ Monitor             │
 ├──────────────┼────────────────┼────────────┼────────────────┼────────────────┼───────────────────────┤
 │ TOTAL        │ $1,245,680     │ 100.0%     │                │ $24,382        │                       │
 ├──────────────┴────────────────┴────────────┴────────────────┴────────────────┴───────────────────────┤
 │ Allowance per Books:    $25,000                                                                      │
 │ Calculated Allowance:   $24,382                                                                      │
-│ Difference:             $618        ✓ ALLOWANCE ADEQUATE                                             │
+│ Difference:             $618        (evaluate support for the loss rates before concluding)          │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**TEST 3: SUBSEQUENT RECEIPTS**
+**TEST 4: SUBSEQUENT RECEIPTS**
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ TEST 3: SUBSEQUENT RECEIPTS TESTING                                                                  │
+│ TEST 4: SUBSEQUENT RECEIPTS TESTING                                                                  │
 ├─────────────┬─────────────────────────┬────────────────┬────────────┬────────────┬───────────────────┤
 │ Customer    │ Name                    │ 12/31 Balance  │ Collected  │ Outstanding│ Status            │
 ├─────────────┼─────────────────────────┼────────────────┼────────────┼────────────┼───────────────────┤
@@ -886,7 +955,7 @@ End Sub
 └───────────────────────────────────────┴────────────────┴────────────┴────────────┴───────────────────┘
 ```
 
-**TEST 4: CONFIRMATION TRACKING**
+**CONFIRMATION TRACKING** (manual log; follows from Test 3)
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ AR CONFIRMATION CONTROL                                                                              │
@@ -908,7 +977,7 @@ End Sub
 │ AUDIT SUMMARY                                                   │
 ├─────────────────────────────────────────────────────────────────┤
 │ Gross Accounts Receivable:               $1,245,680             │
-│ Less: Allowance for Doubtful Accounts:   ($25,000)              │
+│ Less: Allowance for Credit Losses:       ($25,000)              │
 │ Net Accounts Receivable:                 $1,220,680             │
 │                                                                 │
 │ Procedures Performed:                                           │
@@ -935,10 +1004,16 @@ End Sub
 | Assertion | Test | Pass Criteria |
 |-----------|------|---------------|
 | **Existence** | Confirmations, subsequent receipts | Balance confirmed/collected |
-| **Valuation** | Allowance analysis | Adequate reserve |
+| **Valuation** | Allowance analysis | Estimate of expected credit losses is supportable under ASC 326 |
 | **Completeness** | GL to sub-ledger tie | Balances agree |
 | **Cutoff** | Sales around Y/E | Revenue in correct period |
 | **Rights** | Customer agreements | Company owns receivables |
+
+---
+
+## Allowance Note (ASC 326)
+
+The aging schedule is one way to estimate expected credit losses on trade receivables; the rates in the macro are placeholders. [ASU 2025-05](https://dart.deloitte.com/USDART/home/publications/deloitte/heads-up/2025/fasb-amends-guidance-on-the-measurement-of-credit-losses-for-accounts-receivable) adds an optional practical expedient for current receivables and contract assets from ASC 606 transactions (assume balance-sheet-date conditions do not change). It is effective for annual periods beginning after December 15, 2025, with early adoption permitted. Entities other than public business entities that elect it may also elect to consider cash collected after the balance sheet date.
 
 ---
 
@@ -946,8 +1021,9 @@ End Sub
 
 | Exception | Cause | Resolution |
 |-----------|-------|------------|
-| Confirmation difference | Timing, disputes | Reconcile, alternative procedures |
-| High over-90 | Collection issues | Increase allowance |
+| Confirmation difference | Timing, disputes | Reconcile and support the difference |
+| No reply | Confirmation not returned | Second request, then alternative procedures (subsequent receipts, shipping documents) |
+| High over-90 | Collection issues | Evaluate collectibility; propose an allowance adjustment if supported |
 | GL/sub-ledger difference | Posting errors | Investigate, adjust |
 | Cutoff error | Early/late recording | Propose adjustment |
 

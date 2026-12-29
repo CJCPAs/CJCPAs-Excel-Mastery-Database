@@ -12,13 +12,13 @@ The Insert tab lets you add various objects to your worksheet:
 
 | Group | Purpose |
 |-------|---------|
-| [Tables](#tables-group) | PivotTables and Tables |
+| [Tables](#tables-group) | PivotTables, Tables, and checkboxes |
 | [Illustrations](#illustrations-group) | Pictures, Shapes, Icons, 3D Models |
 | [Add-ins](#add-ins-group) | Office Add-ins and Store |
 | [Charts](#charts-group) | All chart types |
 | [Sparklines](#sparklines-group) | Mini in-cell charts |
 | [Filters](#filters-group) | Slicers and Timelines |
-| [Links](#links-group) | Hyperlinks and Bookmarks |
+| [Links](#links-group) | Hyperlinks |
 | [Comments](#comments-group) | Comments and Notes |
 | [Text](#text-group) | Text boxes, Headers, WordArt |
 | [Symbols](#symbols-group) | Special characters and Equations |
@@ -38,12 +38,12 @@ The Insert tab lets you add various objects to your worksheet:
 | **From Table/Range** | Create PivotTable from worksheet data |
 | **From External Data Source** | Create from database/file |
 | **From Data Model** | Create from Power Pivot model |
-| **From Power BI** | Connect to Power BI dataset |
+| **From Power BI** | Connect to a Power BI semantic model |
 
 ### Recommended PivotTables
 | Item | Description | Alt Shortcut |
 |------|-------------|--------------|
-| **Recommended PivotTables** | AI-suggested PivotTable layouts | Alt+N, S, R |
+| **Recommended PivotTables** | Suggested PivotTable layouts | Follow on-screen KeyTip |
 
 ### Table
 | Item | Description | Alt Shortcut | Other |
@@ -58,6 +58,13 @@ The Insert tab lets you add various objects to your worksheet:
 | **Filter arrows** | AutoFilter on each column |
 | **Structured references** | [@Column] syntax |
 | **Auto-expand** | New rows auto-included |
+
+### Checkbox (Excel 365)
+| Item | Description | Alt Shortcut |
+|------|-------------|--------------|
+| **Checkbox** | Put a clickable checkbox in the selected cells. The cell holds TRUE or FALSE, so you can count checks with `=COUNTIF(A2:A20, TRUE)` | - |
+
+A checked box is easy to change and records no name or date. Do not use it alone as a sign-off. Source: [Microsoft: Introducing checkboxes in Excel](https://techcommunity.microsoft.com/blog/excelblog/introducing-checkboxes-in-excel/4173561).
 
 ---
 
@@ -201,7 +208,7 @@ The Insert tab lets you add various objects to your worksheet:
 ### Recommended Charts
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Recommended Charts** | AI-suggested chart types | - |
+| **Recommended Charts** | Suggested chart types | - |
 
 ### Insert Column or Bar Chart
 | Item | Description | Shortcut |
@@ -307,7 +314,7 @@ The Insert tab lets you add various objects to your worksheet:
 #### Map Options
 | Chart Type | Description |
 |------------|-------------|
-| **Filled Map** | Color regions by value |
+| **Filled Map** | Color regions by value. Excel sends the place names to an online service |
 
 ### Insert PivotChart
 | Item | Description | Shortcut |
@@ -358,7 +365,7 @@ The Insert tab lets you add various objects to your worksheet:
 ### Timeline
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Timeline** | Filter by date/time | - |
+| **Timeline** | Filter a PivotTable by date (PivotTables only) | - |
 
 #### Timeline Levels
 | Level | Description |
@@ -388,7 +395,7 @@ The Insert tab lets you add various objects to your worksheet:
 ### Bookmark
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Bookmark** | Create named location | - |
+| **Bookmark** | Not a ribbon button in Excel. Use **Insert Hyperlink → Bookmark...** to pick a cell or defined name in the target file | - |
 
 ---
 
@@ -397,12 +404,12 @@ The Insert tab lets you add various objects to your worksheet:
 ### Comment
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Comment** | Add threaded comment | - |
+| **Comment** | Add threaded comment | Ctrl+Shift+F2 |
 
 ### Note
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Note** | Add legacy note (yellow sticky) | Shift+F2 |
+| **Note** | Add legacy note (yellow sticky). The button is on the Review tab | Shift+F2 |
 
 ---
 
@@ -482,7 +489,7 @@ The Insert tab lets you add various objects to your worksheet:
 ### Equation
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Equation** | Insert mathematical equation | Alt+= |
+| **Equation** | Insert mathematical equation. This is a picture of math and does not calculate. (Alt+= is AutoSum in Excel) | - |
 
 #### Built-in Equations
 | Category | Examples |
@@ -528,12 +535,14 @@ The Insert tab lets you add various objects to your worksheet:
 
 ## Complete Alt Shortcuts Reference
 
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
+
 ### Tables Group (Alt+N)
 | Action | Alt Shortcut |
 |--------|--------------|
 | PivotTable | Alt+N, V |
 | PivotTable from Table/Range | Alt+N, V, T |
-| Recommended PivotTables | Alt+N, S, R |
+| Recommended PivotTables | Follow on-screen KeyTip |
 | Table | Alt+N, T |
 
 ### Illustrations Group (Alt+N)
@@ -543,7 +552,7 @@ The Insert tab lets you add various objects to your worksheet:
 | Pictures from Stock | Alt+N, P, S |
 | Online Pictures | Alt+N, P, O |
 | Shapes | Alt+N, S, H |
-| Icons | Alt+N, N, S |
+| Icons | Follow on-screen KeyTip |
 | 3D Models | Alt+N, 3 |
 | SmartArt | Alt+N, M |
 | Screenshot | Alt+N, S, C |
@@ -553,12 +562,12 @@ The Insert tab lets you add various objects to your worksheet:
 |--------|--------------|
 | Recommended Charts | Alt+N, R |
 | Column/Bar Chart | Alt+N, C |
-| Hierarchy Chart | Alt+N, I, C |
+| Hierarchy Chart | Follow on-screen KeyTip |
 | Line/Area Chart | Alt+N, N |
-| Statistic Chart | Alt+N, A |
-| Combo Chart | Alt+N, D |
+| Statistic Chart | Follow on-screen KeyTip |
+| Combo Chart | Follow on-screen KeyTip |
 | Pie/Doughnut Chart | Alt+N, Q |
-| Scatter/Bubble Chart | Alt+N, J |
+| Scatter/Bubble Chart | Follow on-screen KeyTip |
 | Map Chart | Alt+N, S, M |
 | PivotChart | Alt+N, S, Z, C |
 
@@ -573,7 +582,7 @@ The Insert tab lets you add various objects to your worksheet:
 | Action | Alt Shortcut |
 |--------|--------------|
 | Slicer | Alt+N, S, F |
-| Timeline | Alt+N, T, I |
+| Timeline | Follow on-screen KeyTip |
 
 ### Links Group (Alt+N)
 | Action | Alt Shortcut |
@@ -583,8 +592,8 @@ The Insert tab lets you add various objects to your worksheet:
 ### Comments Group (Alt+N)
 | Action | Alt Shortcut |
 |--------|--------------|
-| Comment | Alt+N, L, C |
-| Note | Alt+N, L, N |
+| Comment | Follow on-screen KeyTip, or Ctrl+Shift+F2 |
+| Note | Review tab, or Shift+F2 |
 
 ### Text Group (Alt+N)
 | Action | Alt Shortcut |
@@ -609,7 +618,7 @@ The Insert tab lets you add various objects to your worksheet:
 |--------|--------------|-------|
 | Insert Table | Alt+N, T | Ctrl+T |
 | Insert Hyperlink | Alt+N, I | Ctrl+K |
-| Insert Note | Alt+N, L, N | Shift+F2 |
+| Insert Note | - | Shift+F2 |
 | Insert Equation | Alt+N, E | - |
 | Insert Function | - | Shift+F3 |
 | Insert Chart (embedded) | - | Alt+F1 |

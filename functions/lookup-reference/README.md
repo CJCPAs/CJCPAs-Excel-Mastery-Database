@@ -1,6 +1,6 @@
 # Lookup & Reference Functions
 
-> **30+ functions for finding, referencing, and retrieving data - the most powerful tools in Excel**
+> **30+ functions for finding, referencing, and retrieving data**
 
 ## Quick Navigation
 
@@ -8,11 +8,11 @@
 |--------------|-------------------|
 | Look up a value | [VLOOKUP](./VLOOKUP.md), [XLOOKUP](./XLOOKUP.md) |
 | Look up with more flexibility | [INDEX](./INDEX.md) + [MATCH](./MATCH.md) |
-| Find position of a value | [MATCH](./MATCH.md), [XMATCH](./XMATCH.md) |
+| Find position of a value | [MATCH](./MATCH.md), [XMATCH](../../01-Functions/Lookup-Reference/README.md#xmatch) |
 | Filter data by criteria | [FILTER](./FILTER.md) |
-| Sort data | [SORT](./SORT.md), [SORTBY](./SORTBY.md) |
-| Get unique values | [UNIQUE](./UNIQUE.md) |
-| Create dynamic reference | [OFFSET](./OFFSET.md), [INDIRECT](./INDIRECT.md) |
+| Sort data | [SORT](../../01-Functions/Lookup-Reference/README.md#sort), [SORTBY](../../01-Functions/Lookup-Reference/README.md#sortby) |
+| Get unique values | [UNIQUE](../../01-Functions/Lookup-Reference/README.md#unique) |
+| Create dynamic reference | [OFFSET](../../01-Functions/Lookup-Reference/README.md#offset), [INDIRECT](../../01-Functions/Lookup-Reference/README.md#indirect) |
 
 ---
 
@@ -24,11 +24,11 @@
 
 ### Intermediate: Level Up
 3. **[INDEX](./INDEX.md) + [MATCH](./MATCH.md)** - The powerful combo that replaces VLOOKUP
-4. **[XLOOKUP](./XLOOKUP.md)** - Modern lookup (if you have Excel 365/2021)
+4. **[XLOOKUP](./XLOOKUP.md)** - Modern lookup (if you have Excel 2021, 2024 or 365)
 
 ### Advanced: Dynamic Arrays
 5. **[FILTER](./FILTER.md)** - Extract matching rows dynamically
-6. **[SORT](./SORT.md) / [UNIQUE](./UNIQUE.md)** - Sort and deduplicate data
+6. **[SORT](../../01-Functions/Lookup-Reference/README.md#sort) / [UNIQUE](../../01-Functions/Lookup-Reference/README.md#unique)** - Sort and deduplicate data
 
 ---
 
@@ -37,25 +37,25 @@
 ### Core Lookup Functions
 | Function | Description | Example |
 |----------|-------------|---------|
-| [VLOOKUP](./VLOOKUP.md) | Vertical lookup (most common) | `=VLOOKUP("A1",Table,2,FALSE)` |
-| [HLOOKUP](./HLOOKUP.md) | Horizontal lookup | `=HLOOKUP("Q1",A1:D5,3,FALSE)` |
-| [XLOOKUP](./XLOOKUP.md) | Modern lookup (365/2021) | `=XLOOKUP(A1,IDs,Names)` |
-| [LOOKUP](./LOOKUP.md) | Simple lookup (sorted data) | `=LOOKUP(75,A:A,B:B)` |
+| [VLOOKUP](./VLOOKUP.md) | Vertical lookup (most common) | `=VLOOKUP(A1,Table,2,FALSE)` |
+| [HLOOKUP](../../01-Functions/Lookup-Reference/README.md#hlookup) | Horizontal lookup | `=HLOOKUP("Q1",A1:D5,3,FALSE)` |
+| [XLOOKUP](./XLOOKUP.md) | Modern lookup (Excel 2021+ / 365) | `=XLOOKUP(A1,IDs,Names)` |
+| LOOKUP | Simple lookup (sorted data) | `=LOOKUP(75,A:A,B:B)` |
 | [INDEX](./INDEX.md) | Return value at position | `=INDEX(A1:C10,5,2)` |
 | [MATCH](./MATCH.md) | Find position of value | `=MATCH("X",A:A,0)` |
-| [XMATCH](./XMATCH.md) | Modern MATCH (365/2021) | `=XMATCH("X",A:A)` |
+| [XMATCH](../../01-Functions/Lookup-Reference/README.md#xmatch) | Modern MATCH (Excel 2021+ / 365) | `=XMATCH("X",A:A)` |
 
-### Dynamic Array Functions (Excel 365/2021)
+### Dynamic Array Functions (Excel 2021+ / 365)
 | Function | Description | Example |
 |----------|-------------|---------|
 | [FILTER](./FILTER.md) | Filter rows by criteria | `=FILTER(A:C,B:B>100)` |
-| [SORT](./SORT.md) | Sort data | `=SORT(A1:C10,2,-1)` |
-| [SORTBY](./SORTBY.md) | Sort by another column | `=SORTBY(Names,Scores,-1)` |
-| [UNIQUE](./UNIQUE.md) | Extract unique values | `=UNIQUE(A:A)` |
-| [SEQUENCE](./SEQUENCE.md) | Generate number sequence | `=SEQUENCE(10,1,1,1)` |
-| [RANDARRAY](./RANDARRAY.md) | Array of random numbers | `=RANDARRAY(5,5,1,100,TRUE)` |
+| [SORT](../../01-Functions/Lookup-Reference/README.md#sort) | Sort data | `=SORT(A1:C10,2,-1)` |
+| [SORTBY](../../01-Functions/Lookup-Reference/README.md#sortby) | Sort by another column | `=SORTBY(Names,Scores,-1)` |
+| [UNIQUE](../../01-Functions/Lookup-Reference/README.md#unique) | Extract unique values | `=UNIQUE(A:A)` |
+| [SEQUENCE](../../01-Functions/Lookup-Reference/README.md#sequence) | Generate number sequence | `=SEQUENCE(10,1,1,1)` |
+| [RANDARRAY](../../01-Functions/Lookup-Reference/README.md#randarray) | Array of random numbers | `=RANDARRAY(5,5,1,100,TRUE)` |
 
-### Advanced Array Functions (Excel 365/2021)
+### Advanced Array Functions (Excel 2024+ / 365, not in Excel 2021)
 | Function | Description | Example |
 |----------|-------------|---------|
 | TAKE | Take first/last N rows | `=TAKE(Data,5)` |
@@ -73,23 +73,23 @@
 ### Reference Functions
 | Function | Description | Example |
 |----------|-------------|---------|
-| [OFFSET](./OFFSET.md) | Dynamic reference offset | `=OFFSET(A1,5,2)` |
-| [INDIRECT](./INDIRECT.md) | Reference from text | `=INDIRECT("A"&B1)` |
-| [ADDRESS](./ADDRESS.md) | Create cell address | `=ADDRESS(5,3)` → "$C$5" |
-| [ROW](./ROW.md) | Row number | `=ROW()` |
-| [COLUMN](./COLUMN.md) | Column number | `=COLUMN()` |
-| [ROWS](./ROWS.md) | Count rows in range | `=ROWS(A1:A10)` → 10 |
-| [COLUMNS](./COLUMNS.md) | Count columns in range | `=COLUMNS(A1:D1)` → 4 |
-| [AREAS](./AREAS.md) | Count areas in reference | `=AREAS((A1:B2,D1:E2))` → 2 |
+| [OFFSET](../../01-Functions/Lookup-Reference/README.md#offset) | Dynamic reference offset | `=OFFSET(A1,5,2)` |
+| [INDIRECT](../../01-Functions/Lookup-Reference/README.md#indirect) | Reference from text | `=INDIRECT("A"&B1)` |
+| [ADDRESS](../../01-Functions/Lookup-Reference/README.md#address) | Create cell address | `=ADDRESS(5,3)` → "$C$5" |
+| [ROW](../../01-Functions/Lookup-Reference/README.md#row--column) | Row number | `=ROW()` |
+| [COLUMN](../../01-Functions/Lookup-Reference/README.md#row--column) | Column number | `=COLUMN()` |
+| [ROWS](../../01-Functions/Lookup-Reference/README.md#rows--columns) | Count rows in range | `=ROWS(A1:A10)` → 10 |
+| [COLUMNS](../../01-Functions/Lookup-Reference/README.md#rows--columns) | Count columns in range | `=COLUMNS(A1:D1)` → 4 |
+| [AREAS](../../01-Functions/Lookup-Reference/README.md#areas) | Count areas in reference | `=AREAS((A1:B2,D1:E2))` → 2 |
 
 ### Other Reference Functions
 | Function | Description | Example |
 |----------|-------------|---------|
-| [CHOOSE](./CHOOSE.md) | Return nth item from list | `=CHOOSE(2,"A","B","C")` → "B" |
-| [TRANSPOSE](./TRANSPOSE.md) | Flip rows and columns | `=TRANSPOSE(A1:C3)` |
-| [FORMULATEXT](./FORMULATEXT.md) | Show formula as text | `=FORMULATEXT(A1)` |
-| [HYPERLINK](./HYPERLINK.md) | Create clickable link | `=HYPERLINK("url","Click")` |
-| [GETPIVOTDATA](./GETPIVOTDATA.md) | Get data from PivotTable | Auto-generated |
+| [CHOOSE](../../01-Functions/Lookup-Reference/README.md#choose) | Return nth item from list | `=CHOOSE(2,"A","B","C")` → "B" |
+| TRANSPOSE | Flip rows and columns | `=TRANSPOSE(A1:C3)` |
+| FORMULATEXT | Show formula as text | `=FORMULATEXT(A1)` |
+| HYPERLINK | Create clickable link | `=HYPERLINK("url","Click")` |
+| GETPIVOTDATA | Get data from PivotTable | Auto-generated |
 
 ---
 
@@ -107,7 +107,7 @@ Always use FALSE for exact match!
 ```
 More flexible than VLOOKUP - can look left!
 
-### Modern Lookup (XLOOKUP) - Excel 365/2021
+### Modern Lookup (XLOOKUP) - Excel 2021+ / 365
 ```excel
 =XLOOKUP(lookup_value, lookup_array, return_array, "Not found")
 ```
@@ -122,6 +122,7 @@ Built-in error handling!
 ```excel
 =INDEX(Return, MATCH(1, (Crit1=Range1)*(Crit2=Range2), 0))
 ```
+In Excel 2019 and earlier, confirm this one with Ctrl+Shift+Enter.
 
 ### Filter and Sort
 ```excel
@@ -132,11 +133,11 @@ Built-in error handling!
 
 ## Tips & Best Practices
 
-1. **XLOOKUP > VLOOKUP** when available (Excel 365/2021)
-2. **INDEX/MATCH > VLOOKUP** for flexibility and performance
+1. **XLOOKUP > VLOOKUP** when available (Excel 2021+ / 365)
+2. **INDEX/MATCH > VLOOKUP** for flexibility (single exact-match lookups run at similar speed)
 3. **Use exact match (FALSE or 0)** unless you specifically need approximate
 4. **Named ranges** make formulas readable: `=VLOOKUP(ID, Employees, 3, FALSE)`
-5. **IFERROR for legacy** - wrap VLOOKUP in IFERROR for error handling
+5. **IFNA for legacy** - wrap VLOOKUP in IFNA to handle "not found" without hiding other errors
 6. **Avoid OFFSET/INDIRECT** in large workbooks - they're volatile and slow
 
 ---

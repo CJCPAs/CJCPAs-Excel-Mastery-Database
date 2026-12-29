@@ -8,7 +8,7 @@
 
 | Item | Description |
 |------|-------------|
-| **GL Accounts** | 6100-6199 (Wages), 6200-6299 (Benefits) |
+| **GL Accounts** | 6100-6199 (Wages), 6200-6299 (Benefits), 6300-6399 (Payroll Taxes) |
 | **Assertions** | Occurrence, Accuracy, Completeness, Classification |
 | **Risk Level** | Moderate (significant expense, fraud risk) |
 | **Key Standards** | ASC 710 (Compensation), ASC 715 (Benefits) |
@@ -18,7 +18,7 @@
 ## Required Inputs
 
 ### Input Sheet 1: `GL_Detail`
-General ledger detail for payroll accounts
+General ledger detail for payroll accounts, for the year under audit only. Uses the [standard GL layout](../README.md#gl-detail-format-required-for-all-modules): A Date, C Account, F Debit, G Credit.
 
 ### Input Sheet 2: `Payroll_Register`
 Payroll register detail
@@ -83,8 +83,11 @@ Sub AuditPayroll()
     Dim lastRow As Long, i As Long
     Dim auditRow As Long
 
-    Const FICA_RATE As Double = 0.0765  ' 7.65%
-    Const VARIANCE_THRESHOLD As Double = 0.05  ' 5%
+    ' Employee Social Security and Medicare (the wage base for the year tested is set below)
+    Const SS_RATE As Double = 0.062
+    Const MEDICARE_RATE As Double = 0.0145
+    Const ADDL_MEDICARE_RATE As Double = 0.009      ' Employer withholds above $200,000
+    Const ADDL_MEDICARE_START As Double = 200000
 
     On Error Resume Next
     Set wsGL = ThisWorkbook.Sheets("GL_Detail")
@@ -97,10 +100,38 @@ Sub AuditPayroll()
         Exit Sub
     End If
 
+    ' Fiscal year-end being audited (default: the calendar year that just closed)
+    Dim yearEnd As Date
+    Dim yeText As String
+    yeText = InputBox("Fiscal year-end being audited:", "Audit Period", _
+                      Format(DateSerial(Year(Date) - 1, 12, 31), "mm/dd/yyyy"))
+    If Not IsDate(yeText) Then Exit Sub
+    yearEnd = CDate(yeText)
+
+    ' Social Security wage base by calendar year (ssa.gov/oact/cola/cbb.html). Add new years here.
+    Dim ssWageBase As Double
+    Select Case Year(yearEnd)
+        Case 2024: ssWageBase = 168600
+        Case 2025: ssWageBase = 176100
+        Case 2026: ssWageBase = 184500
+        Case 2027: ssWageBase = 192300
+        Case Else
+            MsgBox "Add the Social Security wage base for " & Year(yearEnd) & " to the macro first.", vbExclamation
+            Exit Sub
+    End Select
+
     ' Create audit worksheet
+    Dim wsOld As Object
     On Error Resume Next
-    ThisWorkbook.Sheets("Payroll_Audit").Delete
+    Set wsOld = ThisWorkbook.Sheets("Payroll_Audit")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Payroll_Audit sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Payroll_Audit"
@@ -112,7 +143,7 @@ Sub AuditPayroll()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -230,8 +261,17 @@ Sub AuditPayroll()
             calcStart = auditRow
 
             ' Test sample of payroll records
+            ' NOTE: this takes the first 15 rows. Choose your own sample for real testing.
+            ' Expected FICA assumes: register sorted by pay date, one calendar year only,
+            ' complete from January 1, and no pre-tax (Section 125) benefits, which lower
+            ' FICA wages and will show as differences.
             Dim sampleCount As Long
             sampleCount = 0
+
+            Dim ytdDict As Object
+            Dim ytdKey As String
+            Dim ytdBefore As Double
+            Set ytdDict = CreateObject("Scripting.Dictionary")
 
             lastRow = wsPayroll.Cells(wsPayroll.Rows.Count, "A").End(xlUp).Row
             For i = 2 To lastRow
@@ -253,7 +293,17 @@ Sub AuditPayroll()
                 benefits = wsPayroll.Cells(i, 9).Value
                 netPay = wsPayroll.Cells(i, 10).Value
 
-                expectedFICA = gross * FICA_RATE
+                ' Social Security stops at the wage base; Additional Medicare starts at $200,000
+                ytdKey = CStr(wsPayroll.Cells(i, 2).Value)
+                ytdBefore = 0
+                If ytdDict.Exists(ytdKey) Then ytdBefore = ytdDict(ytdKey)
+                ytdDict(ytdKey) = ytdBefore + gross
+
+                With Application.WorksheetFunction
+                    expectedFICA = .Max(0, .Min(gross, ssWageBase - ytdBefore)) * SS_RATE _
+                                 + gross * MEDICARE_RATE _
+                                 + .Max(0, .Min(gross, ytdBefore + gross - ADDL_MEDICARE_START)) * ADDL_MEDICARE_RATE
+                End With
                 calcNet = gross - fedTax - stateTax - ficaWith - benefits
 
                 .Cells(auditRow, 1).Value = wsPayroll.Cells(i, 3).Value
@@ -410,10 +460,8 @@ Sub AuditPayroll()
         For i = 2 To lastRow
             acctNum = CStr(wsGL.Cells(i, 3).Value)
             If Left(acctNum, 2) = "61" Then
-                Dim trxDate As Date
-                On Error Resume Next
+                Dim trxDate As Variant
                 trxDate = wsGL.Cells(i, 1).Value
-                On Error GoTo 0
 
                 If IsDate(trxDate) Then
                     Dim mo As Integer
@@ -494,14 +542,15 @@ Sub AuditPayroll()
         .Cells(auditRow, 2).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
         auditRow = auditRow + 2
 
+        ' Unchecked boxes = not done, including tests skipped because an input sheet is missing
         .Cells(auditRow, 1).Value = "Procedures Performed:"
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " GL to register reconciliation"
+        .Cells(auditRow, 1).Value = "  " & ChrW(IIf(wsPayroll Is Nothing, 9744, 10003)) & " GL to register reconciliation"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Payroll calculation testing"
+        .Cells(auditRow, 1).Value = "  " & ChrW(IIf(wsPayroll Is Nothing, 9744, 10003)) & " Payroll calculation testing"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Ghost employee identification"
+        .Cells(auditRow, 1).Value = "  " & ChrW(IIf(wsPayroll Is Nothing Or wsEmp Is Nothing, 9744, 10003)) & " Ghost employee identification"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Monthly trend analysis"
         auditRow = auditRow + 1
@@ -541,7 +590,7 @@ The `AuditPayroll` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ PAYROLL EXPENSE - AUDIT WORKPAPER                                                   │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 5:00:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 5:00:00 PM                                         │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -572,9 +621,9 @@ The `AuditPayroll` procedure generates a comprehensive worksheet:
 │ Tom Brown           │ $4,166.67  │ $318.75    │ $318.75    │ $0.00       │ $2,847.92  │ $2,847.92  │ ✓ VERIFIED         │
 │ Sue Miller          │ $7,500.00  │ $573.75    │ $573.75    │ $0.00       │ $5,176.25  │ $5,176.25  │ ✓ VERIFIED         │
 │ Chris Davis         │ $3,750.00  │ $286.88    │ $286.88    │ $0.00       │ $2,563.12  │ $2,563.12  │ ✓ VERIFIED         │
-│ Pat Wilson          │ $4,583.33  │ $350.63    │ $350.63    │ $0.00       │ $3,132.70  │ $3,132.70  │ ✓ VERIFIED         │
+│ Pat Wilson          │ $4,583.33  │ $350.62    │ $350.62    │ $0.00       │ $3,132.71  │ $3,132.71  │ ✓ VERIFIED         │
 └─────────────────────┴────────────┴────────────┴────────────┴─────────────┴────────────┴────────────┴────────────────────┘
-  FICA Rate: 7.65% | Status: ✓ = Calculations verified within tolerance
+  Expected FICA: 6.2% up to the wage base + 1.45% | Status: ✓ = Calculations verified within tolerance
 ```
 
 **TEST 3: GHOST EMPLOYEE IDENTIFICATION**
@@ -604,17 +653,17 @@ The `AuditPayroll` procedure generates a comprehensive worksheet:
 ├──────────────┬────────────────┬────────────┬────────────────┬───────────────────────┤
 │ Month        │ Payroll        │ Headcount  │ Avg/Employee   │ Status                │
 ├──────────────┼────────────────┼────────────┼────────────────┼───────────────────────┤
-│ Jan          │ $118,000       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Feb          │ $118,500       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Mar          │ $120,000       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Apr          │ $119,500       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ May          │ $121,000       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Jun          │ $122,500       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Jul          │ $118,500       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Aug          │ $119,000       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Sep          │ $121,500       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Oct          │ $123,000       │ ▓▓▓        │ [Calc]         │ Normal                │
-│ Nov          │ $125,000       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Jan          │ $114,000       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Feb          │ $114,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Mar          │ $116,000       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Apr          │ $115,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ May          │ $117,000       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Jun          │ $118,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Jul          │ $114,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Aug          │ $115,000       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Sep          │ $117,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Oct          │ $116,500       │ ▓▓▓        │ [Calc]         │ Normal                │
+│ Nov          │ $117,500       │ ▓▓▓        │ [Calc]         │ Normal                │
 │ Dec          │ $173,500       │ ▓▓▓        │ [Calc]         │ ⚠ HIGH                │
 ├──────────────┼────────────────┼────────────┼────────────────┼───────────────────────┤
 │ TOTAL        │ $1,450,000     │            │                │                       │
@@ -654,10 +703,10 @@ The `AuditPayroll` procedure generates a comprehensive worksheet:
 ├────────────┬────────────────┬────────────────┬────────────────┬─────────────────────┤
 │ Quarter    │ Wages per 941  │ Per GL         │ Difference     │ Status              │
 ├────────────┼────────────────┼────────────────┼────────────────┼─────────────────────┤
-│ Q1         │ $356,500       │ $356,500       │ $0             │ ✓ RECONCILED        │
-│ Q2         │ $363,000       │ $363,000       │ $0             │ ✓ RECONCILED        │
-│ Q3         │ $359,000       │ $359,000       │ $0             │ ✓ RECONCILED        │
-│ Q4         │ $371,500       │ $371,500       │ $0             │ ✓ RECONCILED        │
+│ Q1         │ $344,500       │ $344,500       │ $0             │ ✓ RECONCILED        │
+│ Q2         │ $351,000       │ $351,000       │ $0             │ ✓ RECONCILED        │
+│ Q3         │ $347,000       │ $347,000       │ $0             │ ✓ RECONCILED        │
+│ Q4         │ $407,500       │ $407,500       │ $0             │ ✓ RECONCILED        │
 ├────────────┼────────────────┼────────────────┼────────────────┼─────────────────────┤
 │ TOTAL      │ $1,450,000     │ $1,450,000     │ $0             │                     │
 └────────────┴────────────────┴────────────────┴────────────────┴─────────────────────┘
@@ -674,7 +723,8 @@ The `AuditPayroll` procedure generates a comprehensive worksheet:
 │ Box 5 - Medicare Wages                 │ $1,450,000     │ $1,450,000     │ $0       │
 │ Box 6 - Medicare Tax                   │ $21,025        │ $21,025        │ $0       │
 └────────────────────────────────────────┴────────────────┴────────────────┴──────────┘
-  Note: $5,000 Box 1 variance = employer 401(k) match (non-taxable)
+  Note: $5,000 Box 1 variance = employee pre-tax 401(k) deferrals. They reduce Box 1 but stay in
+  Boxes 3 and 5. (An employer 401(k) match is not reported in any of these boxes.)
 ```
 
 ---
@@ -686,18 +736,25 @@ Sub ReconcilePayrollTaxes()
     '================================================
     ' PAYROLL TAX RECONCILIATION
     '
-    ' Reconciles:
+    ' Builds a blank template (yellow = you type the amount) for:
     '   - Form 941 to GL
     '   - W-2s to GL
-    '   - State returns to GL
     '================================================
 
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    Dim wsOld As Object
     On Error Resume Next
-    ThisWorkbook.Sheets("Payroll_Tax_Recon").Delete
+    Set wsOld = ThisWorkbook.Sheets("Payroll_Tax_Recon")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Payroll_Tax_Recon sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Payroll_Tax_Recon"
@@ -734,11 +791,14 @@ Sub ReconcilePayrollTaxes()
             .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
             .Cells(auditRow, 3).Interior.Color = RGB(255, 255, 204)
             .Cells(auditRow, 4).Value = "=B" & auditRow & "-C" & auditRow
+            .Cells(auditRow, 5).Formula = "=IF(COUNT(B" & auditRow & ":C" & auditRow & ")<2,""""," & _
+                "IF(ABS(D" & auditRow & ")<1,""RECONCILED"",""DIFFERENCE""))"
             auditRow = auditRow + 1
         Next q
 
         .Cells(auditRow, 1).Value = "TOTAL"
         .Cells(auditRow, 1).Font.Bold = True
+        .Range(.Cells(auditRow, 2), .Cells(auditRow, 4)).FormulaR1C1 = "=SUM(R[-4]C:R[-1]C)"
         auditRow = auditRow + 1
 
         auditRow = auditRow + 2
@@ -801,4 +861,4 @@ End Sub
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ Operating Expenses](./operating-expenses.md) | [➡️ Income Tax](./income-tax.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ Operating Expenses](./operating-expenses.md) | [➡️ Depreciation](./depreciation.md)

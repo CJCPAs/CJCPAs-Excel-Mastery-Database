@@ -1,6 +1,6 @@
 # 📅 Date & Time Functions
 
-> **25+ functions for date and time calculations, perfect for scheduling, age calculations, and time tracking**
+> **25+ functions for date and time calculations: scheduling, age calculations, and time tracking.** Sample outputs assume today is December 14, 2025 (a Sunday).
 
 ## 📋 Table of Contents
 
@@ -51,11 +51,11 @@
 ```
 
 **Real-World Uses:**
-- Timestamp entries
+- Show the time of the last recalculation. NOW is **not** a fixed timestamp: for a permanent stamp use **Ctrl+;** (date) or **Ctrl+Shift+;** (time)
 - Calculate hours worked: `=NOW()-ClockIn`
 - Time until event: `=EventTime-NOW()`
 
-**Important:** Also volatile - updates continuously
+**Important:** Also volatile - it updates whenever the workbook recalculates or is opened, not second by second
 
 ---
 
@@ -78,7 +78,7 @@
 - Build dates from parts
 - First day of month: `=DATE(YEAR(A1), MONTH(A1), 1)`
 - End of year: `=DATE(YEAR(A1), 12, 31)`
-- Next birthday: `=DATE(YEAR(TODAY()), MONTH(Birthdate), DAY(Birthdate))`
+- Birthday in the current year: `=DATE(YEAR(TODAY()), MONTH(Birthdate), DAY(Birthdate))` (for the *next* birthday, see [Next Birthday](#next-birthday))
 
 **Auto-Adjustment Examples:**
 ```excel
@@ -102,8 +102,8 @@
 
 **Real-World Uses:**
 - Filter by year: `=YEAR(Date)=2025`
-- Age calculation: `=YEAR(TODAY())-YEAR(Birthdate)`
-- Fiscal year: `=IF(MONTH(Date)>=7, YEAR(Date)+1, YEAR(Date))`
+- Age *turning* this calendar year: `=YEAR(TODAY())-YEAR(Birthdate)` (overstates current age by 1 until the birthday passes; use DATEDIF for actual age)
+- Fiscal year (July-June, named for the ending year): `=IF(MONTH(Date)>=7, YEAR(Date)+1, YEAR(Date))`
 
 ---
 
@@ -151,13 +151,13 @@
 
 **Examples:**
 ```excel
-=WEEKDAY(TODAY())                   → 7 (if today is Saturday)
+=WEEKDAY(TODAY())                   → 1 (if today is Sunday)
 =WEEKDAY(A1, 2)                     → Monday-based numbering
-=TEXT(A1, "DDDD")                   → "Saturday" (day name)
+=TEXT(A1, "DDDD")                   → "Sunday" (day name)
 ```
 
 **Real-World Uses:**
-- Check if weekend: `=WEEKDAY(Date, 2)>5`
+- Check if weekend: `=WEEKDAY(Date, 2)>5` (a blank cell is read as a Saturday; add `Date<>""` if blanks are possible)
 - Highlight weekends: `=OR(WEEKDAY(Date)=1, WEEKDAY(Date)=7)`
 - Count Mondays: `=SUMPRODUCT((WEEKDAY(Dates, 2)=1)*1)`
 
@@ -170,7 +170,7 @@
 
 **Examples:**
 ```excel
-=WEEKNUM(TODAY())                   → Week number (e.g., 50)
+=WEEKNUM(TODAY())                   → Week number (51 for 12/14/2025)
 =WEEKNUM(A1, 2)                     → Week starting Monday
 ```
 
@@ -182,7 +182,7 @@
 ---
 
 ### ISOWEEKNUM
-**ISO week number (weeks start Monday)**
+**ISO week number (weeks start Monday) (Excel 2013+)**
 
 **Syntax:** `=ISOWEEKNUM(date)`
 
@@ -204,7 +204,7 @@
 - **"Y"**: Complete years
 - **"M"**: Complete months
 - **"D"**: Days
-- **"MD"**: Days ignoring months and years
+- **"MD"**: Days ignoring months and years (**avoid**: Microsoft warns it can return a negative number, zero, or an inaccurate result)
 - **"YM"**: Months ignoring years
 - **"YD"**: Days ignoring years
 
@@ -225,7 +225,7 @@
 - Project duration: `=DATEDIF(StartDate, EndDate, "D")`
 - Subscription length: `=DATEDIF(StartDate, TODAY(), "M")`
 
-**Note:** DATEDIF is undocumented but widely used and reliable
+**Note:** DATEDIF is [documented by Microsoft](https://support.microsoft.com/en-us/excel/functions/datedif-function), but it does not appear in Formula AutoComplete, and Microsoft notes it may calculate incorrect results in some scenarios, especially with "MD". It returns #NUM! if the start date is after the end date.
 
 ---
 
@@ -243,7 +243,7 @@
 
 **Real-World Uses:**
 - Subscription renewal: `=EDATE(StartDate, 12)`
-- Payment schedule: `=EDATE(FirstPayment, Period*1)`
+- Payment schedule: `=EDATE(FirstPayment, PeriodNumber-1)` (always count from the first date; chaining EDATE month to month loses the 31st)
 - Project milestones: `=EDATE(ProjectStart, 3)`
 
 **Important:** Maintains day of month (or adjusts to last day)
@@ -297,7 +297,8 @@
 
 **Examples:**
 ```excel
-=YEARFRAC("1/1/2025", "12/31/2025", 1)  → 1.0 (full year)
+=YEARFRAC("1/1/2025", "12/31/2025", 1)  → 0.9973 (364/365; the end date is not counted)
+=YEARFRAC("1/1/2025", "1/1/2026", 1)    → 1.0 (full year)
 =YEARFRAC(StartDate, EndDate, 1)         → Fraction of year
 ```
 
@@ -313,6 +314,8 @@
 =EndDate - StartDate                → Days between dates
 =TODAY() - Birthdate                → Days since birth
 =Deadline - TODAY()                 → Days until deadline
+=DAYS(EndDate, StartDate)           → Same as subtraction (Excel 2013+)
+=DAYS360(StartDate, EndDate)        → Days on a 30/360 basis (some bonds and loans)
 ```
 
 **Weeks Between:**
@@ -390,7 +393,8 @@
 **Hours Between Times:**
 ```excel
 =(EndTime - StartTime) * 24
-=HOUR(EndTime - StartTime)          → Whole hours only
+=HOUR(EndTime - StartTime)          → Whole hours only, and drops full days (30 hours shows 6)
+=MOD(EndTime - StartTime, 1) * 24   → Times only, shift may cross midnight
 ```
 
 **Minutes Between Times:**
@@ -409,13 +413,13 @@
 ## Working Days & Business Dates
 
 ### NETWORKDAYS
-**Number of working days between dates (excludes weekends)**
+**Number of working days between dates (excludes weekends; counts both the start and end date)**
 
 **Syntax:** `=NETWORKDAYS(start_date, end_date, [holidays])`
 
 **Examples:**
 ```excel
-=NETWORKDAYS("1/1/2025", "12/31/2025")      → Business days in 2025
+=NETWORKDAYS("1/1/2025", "12/31/2025")      → 261 (weekdays in 2025, before holidays)
 =NETWORKDAYS(StartDate, EndDate)            → Working days
 =NETWORKDAYS(StartDate, EndDate, Holidays)  → Excluding holidays
 ```
@@ -426,9 +430,9 @@
 - Work day calculations
 
 **Holidays List:**
-Create range with holiday dates, reference in formula:
+Create a range of real holiday dates and reference only those cells. A text header inside the range returns #VALUE!:
 ```excel
-=NETWORKDAYS(A1, B1, Holidays!A:A)
+=NETWORKDAYS(A1, B1, Holidays!$A$2:$A$20)
 ```
 
 ---
@@ -505,8 +509,8 @@ Create range with holiday dates, reference in formula:
 =TEXT(TODAY(), "MM/DD/YYYY")        → "12/14/2025"
 =TEXT(TODAY(), "DD-MMM-YYYY")       → "14-Dec-2025"
 =TEXT(TODAY(), "MMMM D, YYYY")      → "December 14, 2025"
-=TEXT(TODAY(), "DDDD")              → "Saturday"
-=TEXT(TODAY(), "DDD")               → "Sat"
+=TEXT(TODAY(), "DDDD")              → "Sunday"
+=TEXT(TODAY(), "DDD")               → "Sun"
 =TEXT(TODAY(), "MMMM")              → "December"
 =TEXT(TODAY(), "MMM")               → "Dec"
 ```
@@ -519,8 +523,8 @@ Create range with holiday dates, reference in formula:
 
 **Custom:**
 ```excel
-=TEXT(TODAY(), "DDD, MMM DD")       → "Sat, Dec 14"
-="Today is " & TEXT(TODAY(), "DDDD, MMMM D")  → "Today is Saturday, December 14"
+=TEXT(TODAY(), "DDD, MMM DD")       → "Sun, Dec 14"
+="Today is " & TEXT(TODAY(), "DDDD, MMMM D")  → "Today is Sunday, December 14"
 ```
 
 ---
@@ -532,9 +536,9 @@ Create range with holiday dates, reference in formula:
 
 **Examples:**
 ```excel
-=DATEVALUE("12/14/2025")            → 46079 (serial number)
-=DATEVALUE("December 14, 2025")     → 46079
-=DATEVALUE("14-Dec-2025")           → 46079
+=DATEVALUE("12/14/2025")            → 46005 (serial number)
+=DATEVALUE("December 14, 2025")     → 46005
+=DATEVALUE("14-Dec-2025")           → 46005
 ```
 
 **Use:** Convert text dates to real dates for calculations
@@ -575,13 +579,12 @@ Create range with holiday dates, reference in formula:
 
 ### Next Birthday
 ```excel
-=DATE(YEAR(TODAY()), MONTH(Birthdate), DAY(Birthdate))
 =IF(DATE(YEAR(TODAY()), MONTH(Birthdate), DAY(Birthdate))<TODAY(), 
     DATE(YEAR(TODAY())+1, MONTH(Birthdate), DAY(Birthdate)),
     DATE(YEAR(TODAY()), MONTH(Birthdate), DAY(Birthdate)))
 ```
 
-### Age Group
+### Age Group (IFS: Excel 2019+)
 ```excel
 =IFS(DATEDIF(Birthdate,TODAY(),"Y")<18,"Under 18",
      DATEDIF(Birthdate,TODAY(),"Y")<65,"Adult",
@@ -618,12 +621,14 @@ Create range with holiday dates, reference in formula:
 ```excel
 =(ClockOut - ClockIn) * 24          → Hours worked
 =TEXT(ClockOut-ClockIn, "h:mm")     → Formatted time
+=MOD(ClockOut - ClockIn, 1) * 24    → Hours worked when a shift crosses midnight
 ```
 
 ### Overtime Calculation
 ```excel
-=MAX(0, (ClockOut-ClockIn)*24 - 8)  → Overtime hours (>8)
+=MAX(0, (ClockOut-ClockIn)*24 - 8)  → Overtime hours (>8 in a day)
 ```
+This is a *daily* test. Federal (FLSA) overtime is based on hours over 40 in a **workweek**, and some states add daily rules. Check the rules that apply: [U.S. Department of Labor](https://www.dol.gov/agencies/whd/overtime).
 
 ---
 

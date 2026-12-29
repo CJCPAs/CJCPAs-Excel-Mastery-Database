@@ -1,6 +1,6 @@
 # 🔀 Logical Functions
 
-> **Master conditional logic and decision-making with Excel's 15+ logical functions**
+> **Master conditional logic and decision-making with Excel's core logical functions**
 
 ## 📋 Table of Contents
 
@@ -59,9 +59,9 @@
 **Examples:**
 ```excel
 =AND(A1>50, B1<100)                     → TRUE if both conditions met
-=AND(A1="Apple", B1="Red")              → TRUE if both exact matches
+=AND(A1="Apple", B1="Red")              → TRUE if both match (not case-sensitive)
 =AND(A1>0, A1<100, A1<>50)              → Multiple conditions
-=AND(A1:A10>0)                          → TRUE if all values >0
+=AND(A1:A10>0)                          → TRUE if all values >0 (Ctrl+Shift+Enter before Excel 2021)
 ```
 
 **Real-World Uses:**
@@ -144,7 +144,7 @@
 
 **Real-World Uses:**
 - Either/or scenarios
-- Validation: exactly one option selected
+- Validation: exactly one of **two** options selected. With three or more, XOR is also TRUE when 3, 5... are TRUE; use `=COUNTIF(range, TRUE)=1` instead
 - Toggle switches
 
 ---
@@ -202,11 +202,13 @@
 - Use IFS for ranges/conditions
 
 **Tips:**
-- More efficient than nested IFs for exact matches
+- Evaluates the expression once, so it is shorter than repeating it in nested IFs
 - Default value is optional
 - Maximum 126 pairs
 
 ---
+
+## Error Handling
 
 ### IFERROR
 **Returns custom value if formula results in error**
@@ -217,7 +219,7 @@
 ```excel
 =IFERROR(A1/B1, 0)                      → Return 0 if division error
 =IFERROR(VLOOKUP(A1,Table,2,0), "Not Found")  → Custom message
-=IFERROR(INDEX(MATCH(...)), "")         → Return blank on error
+=IFERROR(INDEX(Range, MATCH(...)), "")  → Return empty text on error
 ```
 
 **Real-World Uses:**
@@ -302,8 +304,9 @@
 
 ### Example 3: Status Indicator
 ```excel
-=IFS(C1<TODAY()-30, "Overdue", C1<TODAY(), "Due Soon", TRUE, "On Time")
+=IFS(C1="", "No Date", C1<TODAY(), "Overdue", C1<=TODAY()+30, "Due Soon", TRUE, "On Time")
 ```
+C1 is the due date.
 
 ### Example 4: Validate Complete Data
 ```excel
@@ -342,8 +345,10 @@
 
 ### Example 10: Year Quarter
 ```excel
-=SWITCH(MONTH(A1), 1,2,3, "Q1", 4,5,6, "Q2", 7,8,9, "Q3", 10,11,12, "Q4")
+="Q" & ROUNDUP(MONTH(A1)/3, 0)
+=IFS(MONTH(A1)<=3, "Q1", MONTH(A1)<=6, "Q2", MONTH(A1)<=9, "Q3", TRUE, "Q4")
 ```
+SWITCH takes one value per result, so it cannot list several months for one quarter.
 
 ---
 
@@ -430,8 +435,8 @@
 
 ### Check if cell is blank
 ```excel
-=IF(A1="", "Blank", "Not Blank")
-=IF(ISBLANK(A1), "Blank", "Not Blank")
+=IF(A1="", "Blank", "Not Blank")           → Also TRUE for a formula that returns ""
+=IF(ISBLANK(A1), "Blank", "Not Blank")     → TRUE only for a truly empty cell
 ```
 
 ### Check if number is between values
@@ -467,12 +472,12 @@
 
 ### Performance
 - Put most likely conditions first
-- Use SWITCH for exact matches (faster than IFs)
+- Use SWITCH for exact matches on one value
 - Avoid unnecessary nested functions
 
 ### Error Prevention
 - Always include value_if_false in IF
-- Use IFERROR/IFNA for lookups
+- Use IFNA for lookups; keep IFERROR for cases where every error is expected
 - Test edge cases (blank, zero, negative)
 - Validate data types
 
@@ -507,9 +512,10 @@
 ## Advanced Tips
 
 ### Short-Circuit Evaluation
-Excel evaluates AND left to right and stops at first FALSE:
+AND and OR do **not** short-circuit: Excel evaluates every argument, so an error in any one of them is returned. IF evaluates only the branch it needs, so use IF as the guard:
 ```excel
-=AND(A1>0, B1/A1>10)  // Safe - won't divide if A1≤0
+=AND(A1<>0, B1/A1>10)         // #DIV/0! when A1 is 0
+=IF(A1=0, FALSE, B1/A1>10)    // Safe - no division when A1 is 0
 ```
 
 ### Boolean Arithmetic
@@ -520,12 +526,12 @@ Excel evaluates AND left to right and stops at first FALSE:
 
 ### Array Formulas
 ```excel
-=IF(A1:A10>50, "High", "Low")  // Returns array in modern Excel
+=IF(A1:A10>50, "High", "Low")  // Spills in Excel 2021+ / 365
 ```
 
 ### Conditional Aggregation
 ```excel
-=SUM(IF(A1:A10>50, B1:B10, 0))  // Sum B where A>50
+=SUM(IF(A1:A10>50, B1:B10, 0))  // Sum B where A>50 (Ctrl+Shift+Enter before Excel 2021)
 ```
 
 ---

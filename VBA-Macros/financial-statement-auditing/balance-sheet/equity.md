@@ -1,6 +1,6 @@
 # Stockholders' Equity Audit VBA
 
-> **Equity Testing** - Complete VBA for auditing stockholders' equity per GAAS/GAAP
+> **Equity Testing** - VBA starting points for auditing stockholders' equity per GAAS/GAAP
 
 ---
 
@@ -20,6 +20,10 @@
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for equity accounts
 
+`GL_Detail` needs an opening-balance line per account (or all activity since inception) for balances to tie.
+
+Export before closing entries, or after them, but be consistent: retained earnings per GL excludes current-year net income until the books are closed.
+
 ### Input Sheet 2: `Equity_Schedule`
 Equity rollforward schedule
 
@@ -35,6 +39,8 @@ Equity rollforward schedule
 | H | `Other` | 0 |
 | I | `CY_Balance` | 125000 |
 
+Enter repurchases and dividends as **positive** numbers (the macro subtracts them) and contra-equity balances such as treasury stock as negatives.
+
 ### Input Sheet 3: `Stock_Transactions`
 Detail of stock transactions during the year
 
@@ -42,12 +48,12 @@ Detail of stock transactions during the year
 |--------|--------|---------|
 | A | `Date` | 03/15/2024 |
 | B | `Type` | Issuance |
-| C | `Shares` | 10000 |
+| C | `Shares` | 15000 |
 | D | `Par_Value` | 1 |
-| E | `Issue_Price` | 25 |
-| F | `Total_Proceeds` | 250000 |
-| G | `Common_Stock` | 10000 |
-| H | `APIC` | 240000 |
+| E | `Issue_Price` | 15 |
+| F | `Total_Proceeds` | 225000 |
+| G | `Common_Stock` | 15000 |
+| H | `APIC` | 210000 |
 | I | `Board_Approval` | 03/01/2024 |
 
 ---
@@ -77,6 +83,10 @@ Sub AuditEquity()
     '   - Rights (proper authorization)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsEquity As Worksheet
     Dim wsTrans As Worksheet
@@ -96,9 +106,12 @@ Sub AuditEquity()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Equity_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Equity_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Equity_Audit"
@@ -110,7 +123,7 @@ Sub AuditEquity()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -137,7 +150,7 @@ Sub AuditEquity()
             acctNum = CStr(wsGL.Cells(i, 3).Value)
 
             ' Equity accounts (3xxx) - credit balance
-            If Left(acctNum, 1) = "3" Then
+            If Left(acctNum, 1) = "3" And OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then
                 acctBal = wsGL.Cells(i, 7).Value - wsGL.Cells(i, 6).Value
 
                 If glDict.Exists(acctNum) Then
@@ -176,6 +189,7 @@ Sub AuditEquity()
             glBal = 0
             If glDict.Exists(eqAcct) Then
                 glBal = glDict(eqAcct)
+                glDict.Remove eqAcct  ' What is left over is not on the schedule
             End If
 
             .Cells(auditRow, 1).Value = eqAcct
@@ -196,6 +210,21 @@ Sub AuditEquity()
             totalSLEquity = totalSLEquity + eqBal
             auditRow = auditRow + 1
         Next i
+
+        ' Equity accounts in the GL that the schedule omits
+        Dim missKey As Variant
+        For Each missKey In glDict.Keys
+            If Abs(glDict(missKey)) >= 1 Then
+                .Cells(auditRow, 1).Value = missKey
+                .Cells(auditRow, 3).Value = glDict(missKey)
+                .Cells(auditRow, 4).Value = 0
+                .Cells(auditRow, 5).Value = glDict(missKey)
+                .Cells(auditRow, 6).Value = "NOT ON SCHEDULE"
+                .Cells(auditRow, 6).Interior.Color = RGB(255, 199, 206)
+                totalGLEquity = totalGLEquity + glDict(missKey)
+                auditRow = auditRow + 1
+            End If
+        Next missKey
 
         ' Total
         .Cells(auditRow, 1).Value = "TOTAL EQUITY"
@@ -321,8 +350,8 @@ Sub AuditEquity()
                 trPar = wsTrans.Cells(i, 4).Value
                 trPrice = wsTrans.Cells(i, 5).Value
                 trTotal = wsTrans.Cells(i, 6).Value
-                trCS = wsTrans.Cells(i, 7).Value
-                trAPIC = wsTrans.Cells(i, 8).Value
+                trCS = Val(wsTrans.Cells(i, 7).Value)  ' Val: "N/A" on repurchases becomes 0
+                trAPIC = Val(wsTrans.Cells(i, 8).Value)
 
                 calcCS = trShares * trPar
                 calcAPIC = trTotal - calcCS
@@ -336,7 +365,14 @@ Sub AuditEquity()
                 .Cells(auditRow, 7).Value = trAPIC
 
                 ' Verify calculation
-                If Abs(trCS - calcCS) < 1 And Abs(trAPIC - calcAPIC) < 1 Then
+                Dim calcOK As Boolean
+                calcOK = (Abs(trShares * trPrice - trTotal) < 1)  ' Shares x price = total
+                If InStr(1, wsTrans.Cells(i, 2).Value, "repurchase", vbTextCompare) = 0 Then
+                    ' Issuances: par to common stock, excess to APIC
+                    calcOK = calcOK And Abs(trCS - calcCS) < 1 And Abs(trAPIC - calcAPIC) < 1
+                End If
+
+                If calcOK Then
                     .Cells(auditRow, 8).Value = "VERIFIED"
                     .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
                 Else
@@ -344,12 +380,17 @@ Sub AuditEquity()
                     .Cells(auditRow, 8).Interior.Color = RGB(255, 199, 206)
                 End If
 
-                ' Check board approval
-                If IsDate(wsTrans.Cells(i, 9).Value) Then
+                ' Check board approval is dated on or before the transaction
+                Dim authOK As Boolean
+                authOK = False
+                If IsDate(wsTrans.Cells(i, 9).Value) And IsDate(wsTrans.Cells(i, 1).Value) Then
+                    authOK = (CDate(wsTrans.Cells(i, 9).Value) <= CDate(wsTrans.Cells(i, 1).Value))
+                End If
+                If authOK Then
                     .Cells(auditRow, 9).Value = "YES"
                     .Cells(auditRow, 9).Interior.Color = RGB(198, 239, 206)
                 Else
-                    .Cells(auditRow, 9).Value = "NO"
+                    .Cells(auditRow, 9).Value = "NO/LATE"
                     .Cells(auditRow, 9).Interior.Color = RGB(255, 199, 206)
                 End If
 
@@ -388,7 +429,7 @@ Sub AuditEquity()
         .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Less: Treasury Stock"
+        .Cells(auditRow, 1).Value = "Less: Treasury Stock Charges to RE"  ' Only retirement/reissuance losses; the treasury balance itself is separate
         .Cells(auditRow, 2).Value = "[Enter]"
         .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
         auditRow = auditRow + 1
@@ -400,7 +441,7 @@ Sub AuditEquity()
 
         .Cells(auditRow, 1).Value = "Calculated Ending RE"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Formula]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 5 & ")+N(B" & auditRow - 4 & ")-N(B" & auditRow - 3 & ")-N(B" & auditRow - 2 & ")+N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Per GL"
@@ -410,7 +451,7 @@ Sub AuditEquity()
 
         .Cells(auditRow, 1).Value = "Difference"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Formula]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 2 & ")-N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         auditRow = auditRow + 2
@@ -437,7 +478,7 @@ Sub AuditEquity()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Equity rollforward testing"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Stock transaction testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsTrans Is Nothing, ChrW(9744), ChrW(10003)) & " Stock transaction testing"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Board minutes review (manual)"
         auditRow = auditRow + 1
@@ -463,6 +504,16 @@ Sub AuditEquity()
            "Total Equity: " & Format(totalSLEquity, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -480,12 +531,19 @@ Sub TestDividends()
     '   - Proper recording
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Dividend_Testing").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Dividend_Testing")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Dividend_Testing"
@@ -494,7 +552,7 @@ Sub TestDividends()
         .Range("A1").Value = "DIVIDEND TESTING WORKPAPER"
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
 
         auditRow = 4
 
@@ -526,7 +584,7 @@ Sub TestDividends()
             .Cells(auditRow, 4).Interior.Color = RGB(255, 255, 204)
             .Cells(auditRow, 5).Interior.Color = RGB(255, 255, 204)
             .Cells(auditRow, 6).Interior.Color = RGB(255, 255, 204)
-            .Cells(auditRow, 7).Value = "=E" & auditRow & "*F" & auditRow
+            .Cells(auditRow, 7).Formula = "=E" & auditRow & "*F" & auditRow
             .Cells(auditRow, 8).Interior.Color = RGB(255, 255, 204)
             auditRow = auditRow + 1
         Next r
@@ -549,7 +607,7 @@ Sub TestDividends()
             "Cash payment recorded at payment date", _
             "Retained earnings properly reduced", _
             "No dividends in violation of debt covenants", _
-            "Adequate retained earnings for dividend")
+            "Dividend permitted under state law (surplus/solvency tests) and charter")
 
         Dim chk As Variant
         For Each chk In checks
@@ -581,12 +639,19 @@ Sub TestStockCompensation()
     ' For companies with stock options or restricted stock
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("StockComp_Testing").Delete
+    Set wsAudit = ThisWorkbook.Sheets("StockComp_Testing")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "StockComp_Testing"
@@ -595,7 +660,7 @@ Sub TestStockCompensation()
         .Range("A1").Value = "STOCK COMPENSATION TESTING (ASC 718)"
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
 
         auditRow = 4
 
@@ -620,6 +685,7 @@ Sub TestStockCompensation()
         auditRow = auditRow + 1
 
         ' Sample rows
+        Dim r As Long
         For r = 1 To 5
             .Range(.Cells(auditRow, 1), .Cells(auditRow, 8)).Interior.Color = RGB(255, 255, 204)
             auditRow = auditRow + 1
@@ -660,6 +726,7 @@ Sub TestStockCompensation()
         .Cells(auditRow, 1).Font.Bold = True
         auditRow = auditRow + 2
 
+        Dim checks As Variant
         checks = Array( _
             "Grant date properly determined", _
             "Fair value measured at grant date", _
@@ -672,6 +739,7 @@ Sub TestStockCompensation()
             "Modifications properly accounted for", _
             "Disclosures complete per ASC 718-10-50")
 
+        Dim chk As Variant
         For Each chk In checks
             .Cells(auditRow, 1).Value = ChrW(9744) & " " & chk
             .Cells(auditRow, 3).Value = "[Y/N/NA]"
@@ -693,6 +761,8 @@ End Sub
 
 ## Output Examples
 
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
+
 ### Equity_Audit Worksheet
 
 The `AuditEquity` procedure generates a comprehensive worksheet:
@@ -701,7 +771,7 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ STOCKHOLDERS' EQUITY - AUDIT WORKPAPER                                              │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 2:30:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 2:30:00 PM                                         │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
 │ TEST 1: EQUITY SCHEDULE TO GL RECONCILIATION                                        │
 ├────────────────┬────────────────────┬────────────────┬────────────────┬─────────────┤
@@ -725,8 +795,8 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 ├──────────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼────────────┼─────────┤
 │ Common Stock     │ $100,000   │ $25,000    │ $0         │ $0         │ $0         │ $125,000   │ $125,000│
 │ APIC             │ $1,500,000 │ $375,000   │ $0         │ $0         │ $0         │ $1,875,000 │$1,875,000│
-│ Retained Earnings│ $3,800,000 │ $0         │ $0         │ ($350,000) │ $800,000   │ $4,250,000 │$4,250,000│
-│ Treasury Stock   │ ($100,000) │ $0         │ ($50,000)  │ $0         │ $0         │ ($150,000) │($150,000)│
+│ Retained Earnings│ $3,800,000 │ $0         │ $0         │ $361,875   │ $811,875   │ $4,250,000 │$4,250,000│
+│ Treasury Stock   │ ($100,000) │ $0         │ $50,000    │ $0         │ $0         │ ($150,000) │($150,000)│
 └──────────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴────────────┴─────────┘
 ```
 
@@ -737,11 +807,13 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 ├────────────┬───────────┬──────────┬──────────┬───────────┬───────────┬───────────┬──────┬──────┤
 │ Date       │ Type      │ Shares   │ Price    │ Total     │ C/S       │ APIC      │ Calc │ Auth?│
 ├────────────┼───────────┼──────────┼──────────┼───────────┼───────────┼───────────┼──────┼──────┤
-│ 03/15/2024 │ Issuance  │ 10,000   │ $40.00   │ $400,000  │ $10,000   │ $390,000  │ ✓    │ YES  │
-│ 06/30/2024 │ Issuance  │ 5,000    │ $42.00   │ $210,000  │ $5,000    │ $205,000  │ ✓    │ YES  │
-│ 09/15/2024 │ Repurchase│ 2,500    │ $38.00   │ $95,000   │ N/A       │ N/A       │ ✓    │ YES  │
+│ 03/15/2024 │ Issuance  │ 15,000   │ $15.00   │ $225,000  │ $15,000   │ $210,000  │ ✓    │ YES  │
+│ 06/30/2024 │ Issuance  │ 10,000   │ $17.50   │ $175,000  │ $10,000   │ $165,000  │ ✓    │ YES  │
+│ 09/15/2024 │ Repurchase│ 2,500    │ $20.00   │ $50,000   │ N/A       │ N/A       │ ✓    │ YES  │
 └────────────┴───────────┴──────────┴──────────┴───────────┴───────────┴───────────┴──────┴──────┘
 ```
+
+*The example ties across tests: issuances of 25,000 shares add $25,000 to common stock (par $1) and $375,000 to APIC; the repurchase adds $50,000 to treasury stock.*
 
 **TEST 4: RETAINED EARNINGS RECONCILIATION**
 ```
@@ -751,7 +823,7 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 │ Beginning Retained Earnings             │ [Enter from PY financials]    ▓▓▓ │
 │ Add: Net Income                         │ [Enter from IS]               ▓▓▓ │
 │ Less: Dividends Declared                │ [Enter]                       ▓▓▓ │
-│ Less: Treasury Stock                    │ [Enter]                       ▓▓▓ │
+│ Less: Treasury Stock Charges to RE      │ [Enter]                       ▓▓▓ │
 │ Other Adjustments                       │ [Enter]                       ▓▓▓ │
 ├─────────────────────────────────────────┼───────────────────────────────────┤
 │ Calculated Ending RE                    │ [Formula]                         │
@@ -791,14 +863,16 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 ├────────────┬────────────┬────────────┬──────────┬───────────┬───────────┬─────────────┬────────────────────┤
 │ Decl Date  │ Record Date│ Pay Date   │ Type     │ Per Share │ Shares O/S│ Total Div   │ Board Auth         │
 ├────────────┼────────────┼────────────┼──────────┼───────────┼───────────┼─────────────┼────────────────────┤
-│ 03/15/2024 │ 03/31/2024 │ 04/15/2024 │ Cash     │ $0.75     │ 100,000   │ $75,000     │ ✓                  │
-│ 06/15/2024 │ 06/30/2024 │ 07/15/2024 │ Cash     │ $0.75     │ 105,000   │ $78,750     │ ✓                  │
-│ 09/15/2024 │ 09/30/2024 │ 10/15/2024 │ Cash     │ $0.75     │ 107,500   │ $80,625     │ ✓                  │
-│ 12/15/2024 │ 12/31/2024 │ 01/15/2025 │ Cash     │ $1.00     │ 107,500   │ $107,500    │ ✓                  │
+│ 03/15/2024 │ 03/31/2024 │ 04/15/2024 │ Cash     │ $0.75     │ 105,000   │ $78,750     │ ✓                  │
+│ 06/15/2024 │ 06/30/2024 │ 07/15/2024 │ Cash     │ $0.75     │ 115,000   │ $86,250     │ ✓                  │
+│ 09/15/2024 │ 09/30/2024 │ 10/15/2024 │ Cash     │ $0.75     │ 112,500   │ $84,375     │ ✓                  │
+│ 12/15/2024 │ 12/31/2024 │ 01/15/2025 │ Cash     │ $1.00     │ 112,500   │ $112,500    │ ✓                  │
 ├────────────┴────────────┴────────────┴──────────┴───────────┴───────────┼─────────────┼────────────────────┤
-│                                                              TOTAL      │ $341,875    │                    │
+│                                                              TOTAL      │ $361,875    │                    │
 └─────────────────────────────────────────────────────────────────────────┴─────────────┴────────────────────┘
 ```
+
+*Shares outstanding are net of treasury shares (the example assumes 90,000 outstanding at the start of the year). The $361,875 total agrees to the retained earnings rollforward above.*
 
 ---
 
@@ -811,7 +885,7 @@ The `AuditEquity` procedure generates a comprehensive worksheet:
 | **APIC** | Premium over par calculation |
 | **Retained Earnings** | Rollforward, dividend restrictions |
 | **Treasury Stock** | Cost vs. par method, reissuances |
-| **AOCI** | Pension, FX, available-for-sale securities |
+| **AOCI** | Pension, FX translation, available-for-sale **debt** securities, cash flow hedges |
 | **NCI** | Subsidiary ownership changes |
 
 ---

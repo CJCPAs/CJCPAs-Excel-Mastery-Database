@@ -16,7 +16,7 @@ Searches for a value anywhere in a column (or row), then returns a corresponding
 | lookup_array | Yes | The column or row to search in |
 | return_array | Yes | The column or row to return values from |
 | if_not_found | No | Value to return if no match (instead of #N/A) |
-| match_mode | No | 0 = exact (default), -1 = exact or next smaller, 1 = exact or next larger, 2 = wildcard |
+| match_mode | No | 0 = exact (default), -1 = exact or next smaller, 1 = exact or next larger, 2 = wildcard. A regex mode (3) exists in some Microsoft 365 builds only |
 | search_mode | No | 1 = first to last (default), -1 = last to first, 2 = binary ascending, -2 = binary descending |
 
 ## Returns
@@ -151,13 +151,13 @@ The value(s) from return_array corresponding to the match found in lookup_array.
 | #N/A | No match found | Use if_not_found argument |
 | #VALUE! | lookup_array and return_array different sizes | Ensure same row/column count |
 | #SPILL! | Return area not empty | Clear cells where results will spill |
-| #CALC! | Arrays too large | Reduce range sizes |
+| #CALC! | An array argument is empty, such as a FILTER that found no rows | Give the inner FILTER an if_empty value, or check its criteria |
 
 ## Pro Tips
 
 - **Always use if_not_found:** `=XLOOKUP(x, a, b, "Not found")` is cleaner than IFERROR
 - **Return multiple columns:** Return arrays expand to adjacent cells automatically
-- **Binary search for large data:** Use search_mode 2 or -2 for faster lookups on sorted data
+- **Binary search for large data:** Use search_mode 2 or -2 only on sorted data. On unsorted data it returns wrong results without an error
 - **Case insensitive by default:** Just like VLOOKUP. For case-sensitive, combine with EXACT()
 - **Handles #N/A gracefully:** Unlike VLOOKUP, you can specify exactly what happens on no match
 
@@ -180,13 +180,13 @@ The value(s) from return_array corresponding to the match found in lookup_array.
 | [VLOOKUP](./VLOOKUP.md) | Legacy spreadsheets or older Excel versions |
 | [INDEX](./INDEX.md) + [MATCH](./MATCH.md) | When XLOOKUP isn't available |
 | [FILTER](./FILTER.md) | When you need all matching rows, not just first |
-| [XMATCH](./XMATCH.md) | When you only need the position, not the value |
+| [XMATCH](../../01-Functions/Lookup-Reference/README.md#xmatch) | When you only need the position, not the value |
 
 ## Version Notes
-- **Available in:** Excel 365, Excel 2021
+- **Available in:** Excel 365, Excel 2021, Excel 2024
 - **NOT available in:** Excel 2019 and earlier (use INDEX/MATCH)
 - **Google Sheets:** ✅ Fully compatible
-- **LibreOffice Calc:** ❌ Not available (use VLOOKUP or INDEX/MATCH)
+- **LibreOffice Calc:** ✅ Available since version 24.8 (August 2024); in older versions use VLOOKUP or INDEX/MATCH
 
 ---
 [📘 Back to Lookup & Reference Functions](./README.md) | [🏠 Back to Home](../../README.md)

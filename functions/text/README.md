@@ -19,8 +19,8 @@
 | **UPPER** | Uppercase | `=UPPER("hi")` → "HI" |
 | **LOWER** | Lowercase | `=LOWER("HI")` → "hi" |
 | **PROPER** | Title case | `=PROPER("john doe")` → "John Doe" |
-| **CONCAT** | Join text | `=CONCAT("A","B")` → "AB" |
-| **TEXTJOIN** | Join with delimiter | `=TEXTJOIN(",",TRUE,A1:A3)` |
+| **CONCAT** | Join text (Excel 2019+) | `=CONCAT("A","B")` → "AB" |
+| **TEXTJOIN** | Join with delimiter (Excel 2019+) | `=TEXTJOIN(",",TRUE,A1:A3)` |
 | **TEXT** | Format as text | `=TEXT(123,"0000")` → "0123" |
 | **VALUE** | Text to number | `=VALUE("123")` → 123 |
 | **REPT** | Repeat text | `=REPT("*",5)` → "*****" |
@@ -36,10 +36,11 @@
 First: =LEFT(A1,FIND(" ",A1)-1)
 Last:  =RIGHT(A1,LEN(A1)-FIND(" ",A1))
 ```
+Works for "First Last" only. With a middle name, "Last" returns the middle and last names together.
 
 ### Clean Phone Numbers
 ```excel
-=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")
+=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")," ",""),".","")
 ```
 
 ### Extract Domain from Email

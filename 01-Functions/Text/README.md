@@ -1,6 +1,6 @@
 # 📝 Text Functions
 
-> **30+ functions for text manipulation, formatting, and data cleaning**
+> **Key functions for text manipulation, formatting, and data cleaning**
 
 ## 📋 Table of Contents
 
@@ -60,14 +60,16 @@
 
 **Real-World Uses:**
 - Extract file extension
-- Get last 4 digits of credit card
+- Get last 4 digits of an account number (stored as text)
 - Extract year from date string
 - Get last name
 
 **Practical Example - Extract Extension:**
 ```excel
 =RIGHT(A1, LEN(A1)-FIND(".", A1))       // "report.xlsx" → "xlsx"
+=TEXTAFTER(A1, ".", -1)                 // "report.v2.xlsx" → "xlsx" (Excel 2024+ / 365)
 ```
+The first formula uses the first period, so it fails on names with more than one.
 
 ---
 
@@ -102,7 +104,7 @@
 ---
 
 ### TEXTSPLIT
-**Splits text into multiple columns/rows (Excel 365)**
+**Splits text into multiple columns/rows (Excel 2024+ / 365)**
 
 **Syntax:** `=TEXTSPLIT(text, col_delimiter, [row_delimiter], [ignore_empty], [match_mode], [pad_with])`
 
@@ -115,7 +117,7 @@
 
 **Real-World Uses:**
 - Split names
-- Parse CSV data
+- Parse simple delimited text (it does not understand quoted commas; use Power Query for real CSV files)
 - Separate addresses
 - Break up concatenated values
 
@@ -211,7 +213,7 @@
 - Standardize data entry
 - Create acronyms
 - Format headers
-- Database matching (case-insensitive)
+- Database matching
 
 ---
 
@@ -277,6 +279,7 @@
 - Removes trailing spaces
 - Reduces multiple spaces to single space
 - Does NOT remove line breaks
+- Does NOT remove non-breaking spaces (common in web data): use `=TRIM(SUBSTITUTE(A1, CHAR(160), " "))`
 
 **Real-World Uses:**
 - Clean imported data
@@ -303,7 +306,7 @@
 
 **Real-World Uses:**
 - Clean data from web/databases
-- Remove line breaks (CHAR(10))
+- Remove line breaks (CHAR(10)); the two lines are joined with no space, so use `SUBSTITUTE(A1, CHAR(10), " ")` first if you need one
 - Fix imported data
 - Prepare for export
 
@@ -417,7 +420,6 @@
 |---------|------|--------|
 | Case-sensitive | Yes | No |
 | Wildcards | No | Yes |
-| Speed | Faster | Slower |
 
 ---
 
@@ -432,6 +434,7 @@
 =LEN(A1)                                → Count characters
 =LEN("   ")                             → 3 (includes spaces)
 ```
+An emoji counts as 1 or 2 characters depending on the workbook's [Compatibility Version](https://support.microsoft.com/en-us/excel/compatibility-versions) (Microsoft 365).
 
 **Real-World Uses:**
 - Validate input length
@@ -443,7 +446,7 @@
 ```excel
 =IF(LEN(A1)>50, "Too Long", "OK")       // Validate length
 =IF(LEN(A1)=0, "Empty", "Has Value")    // Check if empty
-=LEN(A1)-LEN(SUBSTITUTE(A1," ",""))+1   // Count words
+=IF(TRIM(A1)="",0,LEN(TRIM(A1))-LEN(SUBSTITUTE(A1," ",""))+1)   // Count words
 ```
 
 ---
@@ -479,8 +482,8 @@
 =TEXT(date, "MM/DD/YYYY")               → "12/14/2025"
 =TEXT(date, "DD-MMM-YYYY")              → "14-Dec-2025"
 =TEXT(date, "MMMM D, YYYY")             → "December 14, 2025"
-=TEXT(date, "DDD")                      → "Sat"
-=TEXT(date, "DDDD")                     → "Saturday"
+=TEXT(date, "DDD")                      → "Sun"
+=TEXT(date, "DDDD")                     → "Sunday"
 ```
 
 **Times:**
@@ -496,7 +499,7 @@
 - Export formatting
 
 **Important Note:**
-Result is TEXT, not a number. Can't use in calculations.
+Result is TEXT, not a number. SUM ignores it and comparisons can fail, so keep the original number for calculations.
 
 ---
 
@@ -510,7 +513,7 @@ Result is TEXT, not a number. Can't use in calculations.
 =VALUE("123")                           → 123
 =VALUE("$1,234.50")                     → 1234.5
 =VALUE("15%")                           → 0.15
-=VALUE("12/14/2025")                    → 45639 (date serial)
+=VALUE("12/14/2025")                    → 46005 (date serial)
 ```
 
 **Real-World Uses:**
@@ -522,6 +525,7 @@ Result is TEXT, not a number. Can't use in calculations.
 **Error Handling:**
 ```excel
 =IFERROR(VALUE(A1), 0)                  // Return 0 if can't convert
+=IFERROR(VALUE(A1), "CHECK")            // Safer: flags bad data instead of hiding it as 0
 ```
 
 ---
@@ -558,7 +562,7 @@ Result is TEXT, not a number. Can't use in calculations.
 ---
 
 ### CHAR
-**Returns character from number (ASCII/Unicode)**
+**Returns character from code 1-255 (for other Unicode characters use UNICHAR)**
 
 **Syntax:** `=CHAR(number)`
 
@@ -572,7 +576,7 @@ Result is TEXT, not a number. Can't use in calculations.
 
 **Common Uses:**
 ```excel
-="Line 1" & CHAR(10) & "Line 2"         // Multi-line cell
+="Line 1" & CHAR(10) & "Line 2"         // Multi-line cell (turn on Wrap Text)
 =TEXTJOIN(CHAR(10), TRUE, A1:A5)        // Join with line breaks
 ```
 
@@ -626,7 +630,7 @@ Result is TEXT, not a number. Can't use in calculations.
 
 **Real-World Uses:**
 - Case-sensitive validation
-- Password matching
+- Comparing case-sensitive codes or IDs
 - Quality control
 - Data verification
 
@@ -651,7 +655,7 @@ Result is TEXT, not a number. Can't use in calculations.
 ## Advanced Text Functions
 
 ### TEXTBEFORE & TEXTAFTER
-**Extract text before/after delimiter (Excel 365)**
+**Extract text before/after delimiter (Excel 2024+ / 365)**
 
 **Syntax:**
 ```excel
@@ -664,6 +668,17 @@ Result is TEXT, not a number. Can't use in calculations.
 =TEXTBEFORE("John.Smith@email.com", "@")     → "John.Smith"
 =TEXTAFTER("John.Smith@email.com", "@")      → "email.com"
 =TEXTBEFORE(A1, " ", 2)                      → Text before 2nd space
+```
+
+---
+
+### REGEXTEST, REGEXEXTRACT & REGEXREPLACE
+**Test, extract, or replace text by pattern (Microsoft 365 only)**
+
+```excel
+=REGEXTEST(A1, "^\d{5}(-\d{4})?$")       → TRUE for a ZIP or ZIP+4
+=REGEXEXTRACT("INV-10452 paid", "\d+")   → "10452"
+=REGEXREPLACE(A1, "[^0-9]", "")          → Keep digits only
 ```
 
 ---
@@ -726,24 +741,32 @@ Result is TEXT, not a number. Can't use in calculations.
 ### Extract First Name
 ```excel
 =LEFT(A1, FIND(" ", A1)-1)
-// "John Smith" → "John"
+// "John Smith" → "John"; #VALUE! if there is no space
+=IFERROR(LEFT(A1, FIND(" ", A1)-1), A1)   // Returns the whole cell instead
 ```
 
 ### Extract Last Name
 ```excel
 =RIGHT(A1, LEN(A1)-FIND(" ", A1))
-// "John Smith" → "Smith"
+// "John Smith" → "Smith" (two-part names only; "John Q Smith" → "Q Smith")
+=TRIM(RIGHT(SUBSTITUTE(A1," ",REPT(" ",100)),100))   // Last word of any name
 ```
 
 ### Count Words
 ```excel
-=LEN(TRIM(A1))-LEN(SUBSTITUTE(A1," ",""))+1
+=IF(TRIM(A1)="",0,LEN(TRIM(A1))-LEN(SUBSTITUTE(A1," ",""))+1)
 ```
 
 ### Remove Non-Numeric Characters
 ```excel
 =SUMPRODUCT(MID(0&A1,LARGE(INDEX(ISNUMBER(--MID(A1,ROW($1:$25),1))*ROW($1:$25),0),ROW($1:$25))+1,1)*10^ROW($1:$25)/10)
-// Simpler in Excel 365 with TEXTJOIN + IF
+// Older versions: first 25 characters, result is a number (leading zeros lost, 15 digits at most)
+
+=TEXTJOIN("",TRUE,IFERROR(MID(A1,SEQUENCE(LEN(A1)),1)*1,""))
+// Excel 2021+ / 365: result is text, leading zeros kept
+
+=REGEXREPLACE(A1,"[^0-9]","")
+// Microsoft 365 only
 ```
 
 ### Create Initials
@@ -759,13 +782,14 @@ Result is TEXT, not a number. Can't use in calculations.
 
 ### Title Case with Exceptions
 ```excel
-=PROPER(LOWER(A1))
-// Better than just PROPER for all caps
+=SUBSTITUTE(SUBSTITUTE(PROPER(A1)," Of "," of ")," And "," and ")
+// "BANK OF AMERICA" → "Bank of America"
+// PROPER already lowercases the other letters, so LOWER is not needed
 ```
 
 ### Clean Phone Number
 ```excel
-=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")
+=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A1,"-",""),"(",""),")","")," ","")
 // "(555) 123-4567" → "5551234567"
 ```
 
@@ -803,7 +827,7 @@ Result is TEXT, not a number. Can't use in calculations.
 
 ### Data Cleaning
 ```excel
-=TRIM(CLEAN(PROPER(A1)))                // Ultimate clean
+=TRIM(CLEAN(SUBSTITUTE(A1,CHAR(160)," ")))   // Non-breaking spaces, hidden characters, extra spaces
 ```
 
 ### Error Handling
@@ -818,7 +842,8 @@ Result is TEXT, not a number. Can't use in calculations.
 
 ### Validation
 ```excel
-=AND(LEN(A1)>=8, ISNUMBER(FIND("@",A1)))  // Email validation
+=AND(ISNUMBER(FIND("@",A1)), ISNUMBER(FIND(".",A1,FIND("@",A1))))
+// Rough check only: an @ with a period after it. It does not prove the address exists
 ```
 
 ---

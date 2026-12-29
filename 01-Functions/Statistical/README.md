@@ -1,6 +1,6 @@
 # 📊 Statistical Functions
 
-> **100+ functions for statistical analysis, forecasting, and data insights**
+> **Commonly used functions for statistical analysis, forecasting, and data insights**
 
 ## 📋 Table of Contents
 
@@ -130,7 +130,7 @@ MEDIAN: 30 (more representative)
 
 **Syntax:** `=MODE.MULT(number1, [number2], ...)`
 
-**Returns:** All values tied for most frequent (as array)
+**Returns:** All values tied for most frequent (as array; Ctrl+Shift+Enter before Excel 2021)
 
 ---
 
@@ -263,10 +263,10 @@ MEDIAN: 30 (more representative)
 
 ---
 
-### CHI.SQ.DIST
+### CHISQ.DIST
 **Chi-squared distribution**
 
-**Syntax:** `=CHI.SQ.DIST(x, deg_freedom, cumulative)`
+**Syntax:** `=CHISQ.DIST(x, deg_freedom, cumulative)`
 
 **Use:** Goodness of fit tests
 
@@ -295,7 +295,7 @@ MEDIAN: 30 (more representative)
 
 **Returns:** Value between -1 and 1
 - **1**: Perfect positive correlation
-- **0**: No correlation
+- **0**: No *linear* correlation
 - **-1**: Perfect negative correlation
 
 **Use Cases:**
@@ -351,7 +351,7 @@ MEDIAN: 30 (more representative)
 
 **Returns:** Value 0 to 1
 - **1**: Perfect fit
-- **0**: No relationship
+- **0**: No linear relationship
 
 **Use:** Measure how well regression line fits data
 
@@ -369,7 +369,7 @@ MEDIAN: 30 (more representative)
 ## Forecasting
 
 ### FORECAST.LINEAR
-**Linear forecast (trend line)**
+**Linear forecast (trend line) (Excel 2016+; older versions use FORECAST)**
 
 **Syntax:** `=FORECAST.LINEAR(x, known_y's, known_x's)`
 
@@ -392,13 +392,16 @@ MEDIAN: 30 (more representative)
 
 **Examples:**
 ```excel
-=FORECAST.ETS(A11, B1:B10, A1:A10, 1, 1, 1)
+=FORECAST.ETS(A25, B1:B24, A1:A24)            → Seasonality detected automatically
+=FORECAST.ETS(A25, B1:B24, A1:A24, 12)        → Monthly data, yearly season
+=FORECAST.ETS(A25, B1:B24, A1:A24, 1)         → No seasonality
 ```
+The timeline needs a constant step. To model a 12-month season, supply at least two full years of history.
 
 **Advantages:**
 - Handles seasonality
 - Better for time series data
-- Automatic trend detection
+- Models an additive trend
 
 ---
 
@@ -624,6 +627,7 @@ RANK.AVG: 1, 2.5, 2.5, 4 (averages 2 and 3)
 =MAXIFS(Sales, Region, "North", Product, "Apple")
 =MINIFS(Price, Category, "Electronics", Stock, ">0")
 ```
+Both return 0, not an error, when nothing matches.
 
 ---
 
@@ -640,19 +644,20 @@ RANK.AVG: 1, 2.5, 2.5, 4 (averages 2 and 3)
 =FREQUENCY(A1:A100, B1:B5)
 ```
 
-**Returns:** Count in each bin
+**Returns:** One more value than there are bins: 5 bins return 6 counts, the last being values above 50. Before Excel 2021, select 6 cells and press Ctrl+Shift+Enter
 
 ---
 
 ### CONFIDENCE.NORM
-**Confidence interval**
+**Margin of error for a mean (half the width of the confidence interval)**
 
 **Syntax:** `=CONFIDENCE.NORM(alpha, standard_dev, size)`
 
 **Example:**
 ```excel
-=CONFIDENCE.NORM(0.05, 2.5, 50)    → 95% confidence interval
+=CONFIDENCE.NORM(0.05, 2.5, 50)    → 0.693
 ```
+The 95% interval is the sample mean ± 0.693.
 
 ---
 
@@ -664,12 +669,12 @@ RANK.AVG: 1, 2.5, 2.5, 4 (averages 2 and 3)
 **Returns:**
 - **Positive**: Right-skewed (tail on right)
 - **Negative**: Left-skewed (tail on left)
-- **Zero**: Symmetric
+- **Zero**: Consistent with a symmetric distribution
 
 ---
 
 ### KURT
-**Kurtosis (peakedness)**
+**Excess kurtosis (weight of the tails; a normal distribution is about 0)**
 
 **Syntax:** `=KURT(number1, [number2], ...)`
 
@@ -732,7 +737,7 @@ LCL: =Mean - 3*StdDev             → Lower control limit
 | PERCENTILE | Percentile | `=PERCENTILE.INC(A:A,0.75)` |
 | LARGE | Kth largest | `=LARGE(A:A,5)` |
 | SMALL | Kth smallest | `=SMALL(A:A,5)` |
-| FORECAST | Forecast | `=FORECAST.LINEAR(x,y,x)` |
+| FORECAST | Forecast | `=FORECAST.LINEAR(x,known_ys,known_xs)` |
 
 ---
 

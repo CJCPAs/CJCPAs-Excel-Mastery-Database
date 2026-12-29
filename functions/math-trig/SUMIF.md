@@ -69,11 +69,11 @@ A single number representing the sum of all cells where the criteria was met.
 | North | 4500 | |
 | East | 2800 | |
 
-**Formula:** `=SUMIF(A2:A5, C1, B2:B5)`
+**Formula:** `=SUMIF(A2:A5, C2, B2:B5)`
 
 **Result:** `9500`
 
-**Explanation:** Uses the value in C1 ("North") as the criteria, summing sales where Region equals "North" (5000 + 4500 = 9500).
+**Explanation:** Uses the value in C2 ("North") as the criteria, summing sales where Region equals "North" (5000 + 4500 = 9500).
 
 ---
 
@@ -128,13 +128,13 @@ A single number representing the sum of all cells where the criteria was met.
 
 **Result:** `1550`
 
-**Explanation:** Sums sales for dates on or after February 1, 2024 (750 + 800 = 1550).
+**Explanation:** Sums sales for dates on or after February 1, 2024 (750 + 800 = 1550). In shared files `">="&DATE(2024,2,1)` is safer, because a typed date depends on regional settings.
 
 ## Common Errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| #VALUE! | Criteria has more than 255 characters | Shorten criteria or use different approach |
+| Wrong result or #VALUE! | Criteria has more than 255 characters | Shorten criteria or use different approach |
 | 0 (unexpected) | Criteria text doesn't match due to case differences | SUMIF is case-insensitive, check for extra spaces using TRIM |
 | 0 (unexpected) | Numbers stored as text or vice versa | Ensure consistent data types in range |
 | Wrong sum | Range and sum_range different sizes | Make sure both ranges have the same number of rows/columns |
@@ -155,12 +155,12 @@ A single number representing the sum of all cells where the criteria was met.
 |----------|-------------------|
 | [SUMIFS](./SUMIFS.md) | When you need multiple conditions (AND logic) |
 | [SUM](./SUM.md) | When you want to sum everything without conditions |
-| [COUNTIF](../statistical/COUNTIF.md) | When you want to count (not sum) based on criteria |
-| [AVERAGEIF](../statistical/AVERAGEIF.md) | When you want the average of values meeting criteria |
+| [COUNTIF](../../01-Functions/Math-Trigonometry/README.md#countif) | When you want to count (not sum) based on criteria |
+| [AVERAGEIF](../../01-Functions/Statistical/README.md#averageif) | When you want the average of values meeting criteria |
 | [SUMPRODUCT](./SUMPRODUCT.md) | When you need OR logic or more complex conditions |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

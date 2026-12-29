@@ -1,6 +1,6 @@
 # ⚡ Power Query - Complete Guide
 
-> **Transform, clean, and combine data from any source with Excel's most powerful ETL tool**
+> **Transform, clean, and combine data from many sources with Excel's built-in ETL tool**
 
 ## 📋 Table of Contents
 
@@ -19,7 +19,7 @@
 ## What is Power Query?
 
 ### Definition
-**Power Query** is Excel's ETL (Extract, Transform, Load) tool that lets you **connect to, transform, and load data** from virtually any source without formulas.
+**Power Query** is Excel's ETL (Extract, Transform, Load) tool that lets you **connect to, transform, and load data** from many kinds of sources without formulas.
 
 ### Why Use Power Query?
 
@@ -35,7 +35,7 @@
 - ✅ No formulas needed
 - ✅ Repeatable transformations
 - ✅ Clean, transform, combine data
-- ✅ Connect to any data source
+- ✅ Connect to many data sources
 - ✅ M language for advanced users
 
 ### Common Use Cases
@@ -48,8 +48,8 @@
 
 ### Availability
 - **Excel 2016+**: Built-in (Get & Transform)
-- **Excel 2013/2010**: Download Power Query add-in
-- **Excel 365**: Latest features always available
+- **Excel 2013/2010**: Separate add-in (these versions are out of support)
+- **Microsoft 365**: Receives new features and connectors first; the connector list differs between Windows, Mac and web
 
 ---
 
@@ -104,7 +104,7 @@
    - Trim spaces: Right-click Name → **Transform** → **Trim**
    - Proper case: Right-click Name → **Transform** → **Capitalize Each Word**
    - Remove $: Right-click Sales → **Replace Values** → "$" with ""
-   - Change type: Right-click Sales → **Change Type** → **Whole Number**
+   - Change type: Right-click Sales → **Change Type** → **Whole Number** (use **Currency** or **Decimal Number** if there are cents; Whole Number rounds them away)
 4. Click **Close & Load**
 
 **Result:**
@@ -149,6 +149,7 @@
 3. Click "Combine & Transform"
 4. All files merge into one table!
 ```
+The files need the same layout: the same sheet or table name and the same column headers. After combining, compare row counts and totals by file with the originals. Any file saved to the folder later is picked up on refresh.
 
 ### Databases
 
@@ -188,8 +189,7 @@
 - **OneDrive for Business**
 - **Dynamics 365**
 - **Salesforce**
-- **Google Analytics**
-- Many more connectors
+- More connectors, depending on your Excel version and license
 
 ---
 
@@ -203,7 +203,7 @@
 - Rename queries
 
 **Center: Data Preview**
-- Shows first 1000 rows (default)
+- Shows a preview only. Column statistics use the first 1,000 rows by default; click the status bar to switch to the entire data set
 - Column headers with type icons
 - Profile, quality, distribution (optional)
 
@@ -240,7 +240,7 @@ Applied Steps:
 **Formula Bar:**
 - Shows M code for selected step
 - Edit directly for advanced users
-- `fx` button to view
+- `fx` button adds a new step
 
 ---
 
@@ -273,7 +273,8 @@ Applied Steps:
 **Clean Text**
 ```
 Right-click column → Transform:
-  • Trim: Remove extra spaces
+  • Trim: Remove leading and trailing spaces only (unlike Excel's TRIM,
+    it keeps repeated spaces inside the text)
   • Clean: Remove non-printable characters
   • Uppercase: ALL CAPS
   • Lowercase: all lowercase
@@ -293,12 +294,14 @@ Right-click column → Split Column:
 1. Right-click Name column
 2. Split Column → By Delimiter
 3. Choose: Comma
-4. Split at: Each occurrence of delimiter
+4. Split at: Left-most delimiter
+5. Trim the second column (it starts with a space)
 ```
 
 **Extract Text**
 ```
-Right-click column → Extract:
+Transform tab → Extract (replaces the column)
+Add Column tab → Extract (keeps the original):
   • Length: Number of characters
   • First Characters: From left
   • Last Characters: From right
@@ -319,33 +322,23 @@ Right-click column → Replace Values
 
 **Mathematical Operations**
 ```
-Right-click number column → Transform:
-  • Multiply
-  • Divide
-  • Add
-  • Subtract
-  • Percentage
-  • Absolute Value
-  • Round/Round Up/Round Down
+Transform tab (replaces the column) or Add Column tab (new column):
+  • Standard: Add, Multiply, Subtract, Divide, Percentage
+  • Scientific: Absolute Value, Power, Square Root
+  • Rounding: Round Up, Round Down, Round
 ```
+Power Query's plain Round uses banker's rounding by default (2.5 → 2), unlike Excel's ROUND (2.5 → 3). To match Excel, use `Number.Round([Amount], 2, RoundingMode.AwayFromZero)`.
 
 **Statistics**
 ```
-Right-click number column → Statistics:
+Transform tab → Statistics:
   • Sum
   • Average
   • Median
   • Min/Max
   • Count Values
 ```
-
-**Standard**
-```
-• Scientific
-• Percentage
-• Integer
-• Decimal Number
-```
+**Caution:** this step replaces the whole query result with one number. Use it on a duplicate or reference of the query, or use Group By. Delete the step to get the table back.
 
 ---
 
@@ -353,7 +346,8 @@ Right-click number column → Statistics:
 
 **Extract Date Parts**
 ```
-Right-click date column → Date:
+Transform tab → Date (replaces the column)
+Add Column tab → Date (keeps the original):
   • Year
   • Month (number or name)
   • Day
@@ -372,8 +366,8 @@ Right-click date column → Date:
 
 **Example: Extract Month Name**
 ```
-1. Right-click Date column
-2. Date → Month → Name of Month
+1. Select the Date column
+2. Add Column tab → Date → Month → Name of Month
 3. New column created: "December"
 ```
 
@@ -413,14 +407,17 @@ Click dropdown in column header:
 
 **Remove Blank Rows**
 ```
-Click dropdown → Remove Empty
+Home → Remove Rows → Remove Blank Rows   (rows that are entirely blank)
+Column dropdown → Remove Empty           (every row where THIS column is blank)
 ```
+**Caution:** Remove Empty can drop rows that still hold amounts in other columns.
 
 **Top N / Bottom N**
 ```
 Home → Keep Rows → Keep Top Rows
 Enter number of rows
 ```
+This keeps the first N rows in their current order. Sort by the value column first to get the largest or smallest N.
 
 ---
 
@@ -428,13 +425,12 @@ Enter number of rows
 
 **Sort Column**
 - Click dropdown → **Sort Ascending/Descending**
-- Or right-click → **Sort**
+- Or **Home** → **Sort**
 
 **Multi-Level Sort**
 1. Sort by first column
-2. Hold Shift
-3. Sort by second column
-4. Repeat for additional levels
+2. Sort by second column: it is added as the next level (small 1, 2 markers appear in the headers)
+3. Repeat for additional levels
 
 ---
 
@@ -469,7 +465,7 @@ Click **Add aggregation** for additional calculations
 
 **Pivot Column**
 ```
-Transform → Pivot Column
+Select the column whose values become headers (Month) → Transform → Pivot Column
 ```
 - **Values Column**: Column with values
 - **Advanced**: Aggregate function
@@ -522,8 +518,8 @@ After Unpivot:
 **Combine rows from multiple tables**
 
 **Requirements:**
-- Same column structure
-- Same column names (or similar)
+- Same column names, spelled exactly the same, including upper/lower case. "Sales" and "sales" become two columns, with null in the rows that lack one
+- Column order does not matter
 
 **Steps:**
 1. **Home** → **Append Queries**
@@ -578,6 +574,10 @@ After Append:
 6. Click **OK**
 7. Click expand icon in new column
 8. Choose columns to add
+
+**Two traps:**
+- **Duplicate keys multiply rows.** If the second table has two rows for "Apple", each Apple sale appears twice and totals are overstated. Remove duplicates from the lookup table first, then compare row counts and totals before and after the merge.
+- **Matching is exact.** It is case-sensitive, spaces count, and the key columns must have the same data type. Use a **Left Anti** join to list what did not match.
 
 **Example: Add Prices to Sales**
 ```
@@ -680,6 +680,7 @@ Enter replacement value
 ```m
 = try [Column] otherwise null
 ```
+Replacing errors hides them. Count or list the error rows first (**Home** → **Keep Rows** → **Keep Errors**), then decide.
 
 ---
 
@@ -688,7 +689,7 @@ Enter replacement value
 ### What is M?
 
 **M** is the formula language of Power Query
-- Similar to Excel formulas but more powerful
+- Its syntax differs from Excel formulas, and it is **case-sensitive** (`Text.Upper` works, `text.upper` does not)
 - Every transformation creates M code
 - Can write custom M for advanced scenarios
 
@@ -738,7 +739,7 @@ Text.Replace("hello", "e", "a")    → "hallo"
 **Date Functions:**
 ```m
 Date.Year(#date(2025,12,14))       → 2025
-Date.AddMonths(#date(2025,1,1), 3) → 3/1/2025
+Date.AddMonths(#date(2025,1,1), 3) → 4/1/2025
 ```
 
 **Conditional:**
@@ -767,7 +768,7 @@ if [Sales] > 1000 then "High" else "Low"
 
 **Loading:**
 - ✅ Load final tables to worksheet or model
-- ✅ Intermediate queries: Right-click → **Enable Load** (uncheck)
+- ✅ Intermediate queries: in the **Queries & Connections** pane, right-click → **Load To...** → **Only Create Connection**
 - ✅ Keeps query list clean
 
 ### Performance
@@ -783,7 +784,7 @@ if [Sales] > 1000 then "High" else "Low"
 - Power Query pushes steps to data source (SQL, database)
 - Faster than loading all data then transforming
 - Check: Right-click step → **View Native Query**
-- If available = folding works
+- If available = folding works up to that step (greyed out is not proof that it fails; some connectors never show it)
 
 ### Error Handling
 
@@ -815,7 +816,7 @@ if [Sales] > 1000 then "High" else "Low"
 3. Proper case
 4. Remove duplicates
 5. Fix data types
-6. Replace errors
+6. Review error rows, then replace errors
 ```
 
 ### Combine Monthly Files
@@ -859,10 +860,10 @@ in
 
 | Action | Shortcut |
 |--------|----------|
-| Open Advanced Editor | Ctrl + Shift + M |
-| Refresh Preview | Ctrl + R |
-| Close & Load | Ctrl + Shift + Enter |
-| Rename Query | F2 |
+| Open the Power Query Editor from Excel (recent Windows versions) | Alt + F12 |
+| Close the editor (choose Keep or Discard when asked) | Alt + F4 |
+
+Inside the editor, press **Alt** to see the key tips for the ribbon in your version.
 
 ### Right-Click is Your Friend
 - Most operations available via right-click
@@ -875,4 +876,4 @@ in
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

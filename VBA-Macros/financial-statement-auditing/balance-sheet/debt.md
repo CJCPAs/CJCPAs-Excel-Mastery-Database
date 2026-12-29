@@ -1,6 +1,6 @@
 # Debt & Notes Payable Audit VBA
 
-> **Debt Testing** - Complete VBA for auditing long-term debt and notes payable per GAAS/GAAP
+> **Debt Testing** - VBA starting points for auditing long-term debt and notes payable per GAAS/GAAP
 
 ---
 
@@ -20,6 +20,8 @@
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for debt and interest accounts
 
+`GL_Detail` needs an opening-balance line per account (or all activity since inception) for balances to tie.
+
 ### Input Sheet 2: `Debt_Schedule`
 Complete debt schedule with all borrowings
 
@@ -33,10 +35,12 @@ Complete debt schedule with all borrowings
 | F | `Maturity_Date` | 01/15/2027 |
 | G | `Monthly_Payment` | 75000 |
 | H | `PY_Balance` | 3750000 |
-| I | `CY_Balance` | 3250000 |
-| J | `Current_Portion` | 450000 |
+| I | `CY_Balance` | 3073842 |
+| J | `Current_Portion` | 721442 |
 | K | `Collateral` | Real Estate |
 | L | `Covenant_Type` | Debt Service |
+
+Use one row per loan and a **unique** `Lender` label. If one bank holds two loans, use labels such as "First National Bank - 001" here and in `Interest_Payments`; the macro matches payments by this label and would otherwise count them against both loans.
 
 ### Input Sheet 3: `Interest_Payments`
 Interest payments made during the year
@@ -46,8 +50,8 @@ Interest payments made during the year
 | A | `Date` | 01/15/2024 |
 | B | `Lender` | First National Bank |
 | C | `Payment_Amount` | 75000 |
-| D | `Principal` | 54000 |
-| E | `Interest` | 21000 |
+| D | `Principal` | 54687.50 |
+| E | `Interest` | 20312.50 |
 | F | `Reference` | Check #4521 |
 
 ---
@@ -69,7 +73,7 @@ Sub AuditDebt()
     '   - Reconciles schedule to GL
     '   - Recalculates interest expense
     '   - Tests current/long-term classification
-    '   - Generates confirmation requests
+    '   (Confirmation requests: run GenerateDebtConfirmations)
     '
     ' ASSERTIONS TESTED:
     '   - Completeness (all debt recorded)
@@ -77,6 +81,10 @@ Sub AuditDebt()
     '   - Classification (current vs long-term)
     '   - Rights/Obligations (terms verified)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsDebt As Worksheet
@@ -99,9 +107,12 @@ Sub AuditDebt()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Debt_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Debt_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Debt_Audit"
@@ -113,7 +124,7 @@ Sub AuditDebt()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -139,6 +150,7 @@ Sub AuditDebt()
         For i = 2 To lastRow
             Dim acctNum As String
             acctNum = CStr(wsGL.Cells(i, 3).Value)
+            If Not OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then acctNum = ""  ' Ignore post-period activity
 
             ' Short-term debt (22xx, 23xx) - credit balance
             If Left(acctNum, 2) = "22" Or Left(acctNum, 2) = "23" Then
@@ -277,18 +289,15 @@ Sub AuditDebt()
 
             .Cells(auditRow, 1).Value = lender
             .Cells(auditRow, 2).Value = pyBal
-            .Cells(auditRow, 3).Value = 0  ' New borrowings (manual input)
+            .Cells(auditRow, 3).Value = 0  ' New borrowings (manual input - columns E, G and H update)
             .Cells(auditRow, 4).Value = principalPaid
-            .Cells(auditRow, 5).Value = expectedCY
+            .Cells(auditRow, 5).Formula = "=B" & auditRow & "+C" & auditRow & "-D" & auditRow
             .Cells(auditRow, 6).Value = actualCY
-            .Cells(auditRow, 7).Value = expectedCY - actualCY
+            .Cells(auditRow, 7).Formula = "=E" & auditRow & "-F" & auditRow
 
-            If Abs(expectedCY - actualCY) < 100 Then
-                .Cells(auditRow, 8).Value = "RECONCILED"
-                .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
-            Else
-                .Cells(auditRow, 8).Value = "INVESTIGATE"
-                .Cells(auditRow, 8).Interior.Color = RGB(255, 199, 206)
+            .Cells(auditRow, 8).Formula = "=IF(ABS(G" & auditRow & ")<100,""RECONCILED"",""INVESTIGATE"")"
+            If Abs(expectedCY - actualCY) >= 100 Then
+                .Cells(auditRow, 8).Interior.Color = RGB(255, 235, 156)
             End If
 
             totalPY = totalPY + pyBal
@@ -314,7 +323,7 @@ Sub AuditDebt()
         .Cells(auditRow, 2).Value = "Avg Balance"
         .Cells(auditRow, 3).Value = "Rate"
         .Cells(auditRow, 4).Value = "Expected Int"
-        .Cells(auditRow, 5).Value = "Actual Int"
+        .Cells(auditRow, 5).Value = "Interest Paid"
         .Cells(auditRow, 6).Value = "Difference"
         .Cells(auditRow, 7).Value = "Status"
         .Range(.Cells(auditRow, 1), .Cells(auditRow, 7)).Font.Bold = True
@@ -340,7 +349,7 @@ Sub AuditDebt()
             avgBalance = (pyBal + cyBal) / 2
             expectedInt = avgBalance * intRate
 
-            ' Sum actual interest from payments
+            ' Sum interest paid from payments
             actualInt = 0
             If Not wsInt Is Nothing Then
                 intLastRow = wsInt.Cells(wsInt.Rows.Count, "A").End(xlUp).Row
@@ -359,7 +368,8 @@ Sub AuditDebt()
             .Cells(auditRow, 6).Value = expectedInt - actualInt
 
             ' Allow 5% variance for timing
-            If Abs(expectedInt - actualInt) / expectedInt < 0.05 Then
+            ' Interest paid is not interest expense: adjust for opening and closing accrued interest
+            If Abs(expectedInt - actualInt) <= Abs(expectedInt) * 0.05 Then
                 .Cells(auditRow, 7).Value = "REASONABLE"
                 .Cells(auditRow, 7).Interior.Color = RGB(198, 239, 206)
             Else
@@ -424,19 +434,27 @@ Sub AuditDebt()
             perBooks = wsDebt.Cells(i, 10).Value
             moPayment = wsDebt.Cells(i, 7).Value
 
-            On Error Resume Next
-            matDate = wsDebt.Cells(i, 6).Value
-            On Error GoTo 0
+            intRate = wsDebt.Cells(i, 4).Value
 
-            If IsDate(matDate) Then
-                monthsToMat = DateDiff("m", DateSerial(Year(Date), 12, 31), matDate)
+            If IsDate(wsDebt.Cells(i, 6).Value) Then
+                matDate = wsDebt.Cells(i, 6).Value
+                monthsToMat = DateDiff("m", yearEnd, matDate)
 
                 ' If matures within 12 months, entire balance is current
-                If monthsToMat <= 12 Then
+                If matDate <= DateAdd("yyyy", 1, yearEnd) Then
                     estCurrent = cyBal
                 Else
-                    ' Estimate next 12 months of principal
-                    estCurrent = moPayment * 12 * 0.7  ' Rough estimate (avg principal portion)
+                    ' Principal due in the next 12 months: amortize 12 level payments at the stated rate
+                    ' (assumes fixed rate, monthly payments; use the lender's schedule where terms differ)
+                    Dim remBal As Double
+                    Dim k As Long
+                    remBal = cyBal
+                    For k = 1 To 12
+                        remBal = remBal - (moPayment - remBal * intRate / 12)
+                    Next k
+                    If remBal < 0 Then remBal = 0
+                    estCurrent = cyBal - remBal
+                    If estCurrent < 0 Then estCurrent = 0  ' Payment missing or below interest: read the agreement
                 End If
             Else
                 monthsToMat = 0
@@ -445,12 +463,15 @@ Sub AuditDebt()
 
             .Cells(auditRow, 1).Value = lender
             .Cells(auditRow, 2).Value = cyBal
-            .Cells(auditRow, 3).Value = matDate
+            .Cells(auditRow, 3).Value = wsDebt.Cells(i, 6).Value
             .Cells(auditRow, 4).Value = monthsToMat
             .Cells(auditRow, 5).Value = estCurrent
             .Cells(auditRow, 6).Value = perBooks
 
-            If Abs(estCurrent - perBooks) / cyBal < 0.1 Then
+            If Not IsDate(wsDebt.Cells(i, 6).Value) Then
+                .Cells(auditRow, 7).Value = "NO MATURITY DATE"
+                .Cells(auditRow, 7).Interior.Color = RGB(255, 199, 206)
+            ElseIf Abs(estCurrent - perBooks) <= Abs(cyBal) * 0.1 Then
                 .Cells(auditRow, 7).Value = "REASONABLE"
                 .Cells(auditRow, 7).Interior.Color = RGB(198, 239, 206)
             Else
@@ -491,7 +512,7 @@ Sub AuditDebt()
         .Cells(auditRow, 2).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Interest Expense:"
+        .Cells(auditRow, 1).Value = "Interest Paid (per payments):"
         .Cells(auditRow, 2).Value = totalActualInt
         .Cells(auditRow, 2).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
         auditRow = auditRow + 2
@@ -529,6 +550,16 @@ Sub AuditDebt()
            "Total Debt: " & Format(slTotalDebt, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -544,6 +575,10 @@ Sub GenerateDebtConfirmations()
     ' per AU-C 505 External Confirmation requirements
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsDebt As Worksheet
     Dim wsConf As Worksheet
     Dim lastRow As Long, i As Long
@@ -558,9 +593,12 @@ Sub GenerateDebtConfirmations()
         Exit Sub
     End If
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Debt_Confirmations").Delete
+    Set wsConf = ThisWorkbook.Sheets("Debt_Confirmations")
     On Error GoTo 0
+    If Not wsConf Is Nothing Then Exit Sub
 
     Set wsConf = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsConf.Name = "Debt_Confirmations"
@@ -569,7 +607,7 @@ Sub GenerateDebtConfirmations()
         .Range("A1").Value = "DEBT CONFIRMATION CONTROL"
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
-        .Range("A2").Value = "As of: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "As of: " & Format(yearEnd, "mmmm d, yyyy")
 
         confRow = 4
 
@@ -654,12 +692,19 @@ Sub TestDebtCovenants()
     '   - Working capital minimum
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Covenant_Testing").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Covenant_Testing")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Covenant_Testing"
@@ -668,7 +713,7 @@ Sub TestDebtCovenants()
         .Range("A1").Value = "DEBT COVENANT COMPLIANCE TESTING"
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
-        .Range("A2").Value = "As of: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "As of: " & Format(yearEnd, "mmmm d, yyyy")
 
         auditRow = 4
 
@@ -752,7 +797,9 @@ Sub TestDebtCovenants()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "3. Document any covenant waivers obtained"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "4. Consider going concern implications of covenant violations"
+        .Cells(auditRow, 1).Value = "4. A violation at period end may require classifying the debt as current unless waived (ASC 470-10-45)"
+        auditRow = auditRow + 1
+        .Cells(auditRow, 1).Value = "5. Consider going concern implications and disclosure of covenant violations"
 
         .Columns("A").ColumnWidth = 30
         .Columns("B:F").ColumnWidth = 15
@@ -775,7 +822,7 @@ End Sub
 | **Modifications** | Test for extinguishment vs. modification accounting |
 | **Line of Credit** | Confirm availability and terms |
 | **Related Party Loans** | Enhanced disclosure requirements |
-| **Covenant Violations** | Evaluate going concern |
+| **Covenant Violations** | Evaluate whether the debt must be classified as current absent a qualifying waiver or cure (ASC 470-10-45), then disclosure and going concern |
 | **Classification** | Test current vs. long-term split |
 | **Interest Capitalization** | Test if applicable (construction) |
 | **Debt Issuance Costs** | Verify amortization |
@@ -783,6 +830,8 @@ End Sub
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### Generated `Debt_Audit` Worksheet
 
@@ -824,14 +873,14 @@ End Sub
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ TEST 3: INTEREST EXPENSE RECALCULATION                                                               │
 ├─────────────────────┬────────────┬──────────┬────────────┬────────────┬────────────┬────────────────┤
-│ Lender              │ Avg Balance│ Rate     │ Expected   │ Actual     │ Difference │ Status         │
+│ Lender              │ Avg Balance│ Rate     │ Expected   │ Int Paid   │ Difference │ Status         │
 ├─────────────────────┼────────────┼──────────┼────────────┼────────────┼────────────┼────────────────┤
-│ First National Bank │ $1,350,000 │ 6.50%    │ $87,750    │ $86,500    │ ($1,250)   │ ✓ REASONABLE   │
-│ Wells Fargo         │ $725,000   │ 7.00%    │ $50,750    │ $51,200    │ $450       │ ✓ REASONABLE   │
+│ First National Bank │ $1,350,000 │ 6.50%    │ $87,750    │ $86,500    │ $1,250     │ ✓ REASONABLE   │
+│ Wells Fargo         │ $725,000   │ 7.00%    │ $50,750    │ $51,200    │ ($450)     │ ✓ REASONABLE   │
 │ SBA Loan            │ $425,000   │ 5.00%    │ $21,250    │ $21,250    │ $0         │ ✓ REASONABLE   │
-│ Equipment Finance   │ $1,125,000 │ 8.50%    │ $95,625    │ $96,000    │ $375       │ ✓ REASONABLE   │
+│ Equipment Finance   │ $1,125,000 │ 8.50%    │ $95,625    │ $96,000    │ ($375)     │ ✓ REASONABLE   │
 ├─────────────────────┼────────────┼──────────┼────────────┼────────────┼────────────┼────────────────┤
-│ TOTAL               │            │          │ $255,375   │ $254,950   │ ($425)     │ 0.2% Variance  │
+│ TOTAL               │            │          │ $255,375   │ $254,950   │ $425       │ 0.2% Variance  │
 └─────────────────────┴────────────┴──────────┴────────────┴────────────┴────────────┴────────────────┘
 ```
 
@@ -843,11 +892,12 @@ End Sub
 │ Lender              │ CY Balance │ Maturity   │ Mths to Mat  │ Est Current│ Per Books  │ Status      │
 ├─────────────────────┼────────────┼────────────┼──────────────┼────────────┼────────────┼─────────────┤
 │ First National Bank │ $1,200,000 │ 01/15/2029 │ 49           │ $300,000   │ $300,000   │ ✓ REASONABLE│
-│ Wells Fargo         │ $650,000   │ 03/01/2027 │ 26           │ $150,000   │ $150,000   │ ✓ REASONABLE│
-│ SBA Loan            │ $400,000   │ 06/15/2032 │ 90           │ $0         │ $0         │ ✓ REASONABLE│
-│ Equipment Finance   │ $1,000,000 │ 12/31/2028 │ 48           │ $0         │ $0         │ ⚠ REVIEW    │
+│ Wells Fargo         │ $650,000   │ 03/01/2027 │ 27           │ $150,000   │ $150,000   │ ✓ REASONABLE│
+│ SBA Loan            │ $400,000   │ 06/15/2032 │ 90           │ $50,000    │ $0         │ ⚠ REVIEW    │
+│ Equipment Finance   │ $1,000,000 │ 12/31/2028 │ 48           │ $250,000   │ $0         │ ⚠ REVIEW    │
 ├─────────────────────┴────────────┴────────────┴──────────────┴────────────┴────────────┴─────────────┤
-│ Total Current Portion: $450,000  |  Total Long-Term: $2,800,000                                      │
+│ Per books: current $450,000, long-term $2,800,000  |  Estimated current: $750,000                    │
+│ Possible reclassification to current: $300,000 (SBA $50,000 + Equipment Finance $250,000)            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -859,7 +909,7 @@ End Sub
 │ Total Debt:                              $3,250,000             │
 │   Current Portion:                       $450,000               │
 │   Long-Term:                             $2,800,000             │
-│ Interest Expense:                        $254,950               │
+│ Interest Paid (per payments):            $254,950               │
 │                                                                 │
 │ Procedures Performed:                                           │
 │   ✓ Schedule to GL reconciliation                               │
@@ -876,4 +926,4 @@ End Sub
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ PP&E](./ppe.md) | [➡️ Equity](./equity.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ Accrued Expenses](./accrued-expenses.md) | [➡️ Equity](./equity.md)

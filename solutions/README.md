@@ -1,6 +1,6 @@
 # Goal-Based Solutions Library
 
-> **Find solutions by what you want to accomplish - your roadmap to Excel mastery**
+> **Find solutions by what you want to accomplish - a task-based index**
 
 ## How to Use This Library
 
@@ -148,16 +148,18 @@ Array formulas, lambda functions, complex patterns
    ```excel
    =XLOOKUP(A2, IDs, Names, "Not found")
    ```
+   Needs Excel 2021+ / 365.
 
 2. **Sum with conditions**
    ```excel
-   =SUMIFS(Sales, Region, "North", Year, 2024)
+   =SUMIFS(Sales, Region, "North", SalesYear, 2026)
    ```
 
 3. **Remove duplicates**
    ```excel
    =UNIQUE(A2:A100)
    ```
+   Needs Excel 2021+ / 365.
 
 4. **Calculate percentage**
    ```excel
@@ -179,6 +181,7 @@ Array formulas, lambda functions, complex patterns
    ```excel
    =IFERROR(formula, "Error message")
    ```
+   This hides every kind of error, including mistakes in the formula. For lookups, use `IFNA`.
 
 8. **Combine text**
    ```excel
@@ -199,7 +202,7 @@ Array formulas, lambda functions, complex patterns
 
 ## Can't Find What You Need?
 
-1. **Check the [Functions A-Z](../13-Quick-Reference/Functions-A-Z.md)** - Complete list of all Excel functions
+1. **Check the [Functions A-Z](../13-Quick-Reference/Functions-A-Z.md)** - Index of Excel functions
 2. **Browse by category** in the [Functions Reference](../functions/README.md)
 3. **Search this repository** using GitHub search (press `/`)
 

@@ -1,6 +1,6 @@
 # Excel Ribbon Reference - Complete UI Guide
 
-> **Every tab, every button, every option - fully documented and searchable**
+> **A searchable guide to the Excel ribbon, tab by tab.** Button names and positions vary by version, platform and update channel.
 
 ---
 
@@ -75,7 +75,7 @@ The File tab opens "Backstage View" - a full-screen menu for file operations.
 |--------|-------------|----------|
 | **Share with People** | Invite others to edit | - |
 | **Email** | Send as attachment | - |
-| **Present Online** | Screen share workbook | - |
+| **Present Online** | Screen share workbook (older versions only) | - |
 
 ### Export
 | Option | Description | Shortcut |
@@ -183,7 +183,7 @@ The search box at the top of the ribbon (Alt+Q):
 
 - [Keyboard Shortcuts](../03-Keyboard-Shortcuts/README.md) - Faster than clicking
 - [Excel Options](./excel-options.md) - Customize Excel behavior
-- [Function Reference](../functions/) - All 500+ functions
+- [Function Reference](../functions/) - Functions by category
 
 ---
 

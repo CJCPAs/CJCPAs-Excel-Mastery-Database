@@ -72,7 +72,7 @@ A number representing the relative position of the match in the lookup_array (1 
 ---
 
 ### Example 4: Approximate Match - Find Tax Bracket
-**Data (A1:B5) - Tax brackets:**
+**Data (A1:B5) - Tax brackets (simplified for the example, not current law):**
 | A | B |
 |---|---|
 | Income | Rate |
@@ -143,7 +143,7 @@ A number representing the relative position of the match in the lookup_array (1 
 | Error | Cause | Fix |
 |-------|-------|-----|
 | #N/A | Value not found | Check spelling, ensure value exists in range |
-| #N/A with match_type 1 or -1 | Data not sorted properly | Sort data ascending for 1, descending for -1, or use 0 |
+| #N/A, or a wrong position with no error, with match_type 1 or -1 | Data not sorted properly | Sort data ascending for 1, descending for -1, or use 0 |
 | Wrong result | Multiple matches | MATCH returns the first match only |
 | Wrong position | Range starts at different row | Remember: MATCH returns relative position in the array, not the worksheet row |
 
@@ -153,7 +153,7 @@ A number representing the relative position of the match in the lookup_array (1 
 - **Position ≠ row number:** `=MATCH(x, A5:A20, 0)` returns position within A5:A20, not the actual row. Add the starting row -1 if you need the actual row
 - **Wildcards work with 0:** Use `*` for any characters, `?` for single character
 - **Combine with INDEX:** This is the most powerful and flexible lookup method
-- **Find last occurrence:** For last match, reverse your data or use more complex formulas
+- **Find last occurrence:** `=XMATCH("Paid", A2:A100, 0, -1)` searches from the bottom (Excel 2021+ / 365). Older versions: `=MATCH(2, 1/(A2:A100="Paid"), 1)`, entered with Ctrl+Shift+Enter
 
 ## Match Types Explained
 
@@ -168,13 +168,13 @@ A number representing the relative position of the match in the lookup_array (1 
 | Function | When to Use Together/Instead |
 |----------|-------------------|
 | [INDEX](./INDEX.md) | Use with MATCH to return values (INDEX/MATCH combo) |
-| [XMATCH](./XMATCH.md) | Modern version with more options (Excel 365+) |
+| [XMATCH](../../01-Functions/Lookup-Reference/README.md#xmatch) | Modern version with more options (Excel 2021+ / 365) |
 | [XLOOKUP](./XLOOKUP.md) | Combines MATCH + INDEX functionality |
-| [SEARCH](../text/SEARCH.md) | Find position of text within a string |
-| [FIND](../text/FIND.md) | Case-sensitive text position |
+| [SEARCH](../../01-Functions/Text/README.md#search) | Find position of text within a string |
+| [FIND](../../01-Functions/Text/README.md#find) | Case-sensitive text position |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

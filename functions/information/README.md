@@ -44,7 +44,7 @@
 
 ### Handle Any Error
 ```excel
-=IF(ISERROR(formula), "Error", formula)
+=IFERROR(formula, "Error")
 ```
 
 ### Validate Data Type

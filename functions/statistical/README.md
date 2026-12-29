@@ -17,9 +17,9 @@
 | **COUNTIF** | Conditional count | `=COUNTIF(A:A,">100")` |
 | **COUNTIFS** | Multi-criteria count | `=COUNTIFS(A:A,"North",B:B,">50")` |
 | **MAX** | Maximum value | `=MAX(A1:A100)` |
-| **MAXIFS** | Conditional max | `=MAXIFS(B:B,A:A,"North")` |
+| **MAXIFS** | Conditional max (Excel 2019+) | `=MAXIFS(B:B,A:A,"North")` |
 | **MIN** | Minimum value | `=MIN(A1:A100)` |
-| **MINIFS** | Conditional min | `=MINIFS(B:B,A:A,"North")` |
+| **MINIFS** | Conditional min (Excel 2019+) | `=MINIFS(B:B,A:A,"North")` |
 | **LARGE** | Nth largest | `=LARGE(A1:A100,3)` |
 | **SMALL** | Nth smallest | `=SMALL(A1:A100,3)` |
 | **RANK.EQ** | Rank value | `=RANK.EQ(A1,$A:$A)` |
@@ -43,8 +43,9 @@ Max:    =MAX(A:A)
 
 ### Count Unique Values
 ```excel
-=SUMPRODUCT(1/COUNTIF(A2:A100,A2:A100))
+=SUMPRODUCT((A2:A100<>"")/COUNTIF(A2:A100,A2:A100&""))
 ```
+This version ignores blank cells. The shorter `=SUMPRODUCT(1/COUNTIF(A2:A100,A2:A100))` returns #DIV/0! if any cell is blank.
 
 ### Outlier Detection (Z-Score)
 ```excel

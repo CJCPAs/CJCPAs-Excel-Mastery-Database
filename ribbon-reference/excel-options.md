@@ -1,6 +1,6 @@
 # Excel Options - Complete Reference
 
-> **Every setting in File → Options, fully documented**
+> **The main settings in File → Options. Names and defaults vary by version and by your organization's policies**
 
 Access: **File → Options** or **Alt+F, T**
 
@@ -38,7 +38,7 @@ Access: **File → Options** or **Alt+F, T**
 ### When creating new workbooks
 | Option | Description | Default |
 |--------|-------------|---------|
-| **Use this as the default font** | Font for new workbooks | Calibri |
+| **Use this as the default font** | Font for new workbooks | Body Font (Aptos Narrow in current Microsoft 365; Calibri in older versions) |
 | **Font size** | Size for new workbooks | 11 |
 | **Default view for new sheets** | Normal, Page Break, Page Layout | Normal |
 | **Include this many sheets** | Starting sheet count | 1 |
@@ -74,9 +74,9 @@ Access: **File → Options** or **Alt+F, T**
 |--------|-------------|---------|
 | **Automatic** | Recalculate on change | Selected |
 | **Automatic except for data tables** | Skip data tables | - |
-| **Manual** | Recalculate only on request | - |
+| **Manual** | Recalculate only on request. Results on screen can be out of date until you press F9 | - |
 | **Recalculate workbook before saving** | Ensure accuracy when saving | On |
-| **Enable iterative calculation** | Allow circular references | Off |
+| **Enable iterative calculation** | Allow circular references. Also hides the warning for accidental ones | Off |
 | **Maximum Iterations** | Iteration limit | 100 |
 | **Maximum Change** | Convergence threshold | 0.001 |
 
@@ -128,12 +128,16 @@ Access: **File → Options** or **Alt+F, T**
 | **From Web (Legacy)** | Old web query | Off |
 
 ### Automatic Data Conversion
-| Option | Description | Default |
-|--------|-------------|---------|
-| **Convert continuous letters and numbers to a date** | Auto-date detection | On |
-| **Convert scientific notation to number** | Auto-number detection | On |
-| **Convert numeric data that starts with "0" to text** | Preserve leading zeros | On |
-| **Truncate leading zeros of numeric data** | Remove leading zeros | Off |
+Available in Excel 2024 and 365. All of these conversions are on by default. Clear a box to stop that conversion.
+
+| Option | What happens when it is on |
+|--------|----------------------------|
+| **Remove leading zeros and convert to a number** | `00123` becomes `123` |
+| **Keep first 15 digits of long numbers and display in scientific notation** | Digits after the 15th are lost |
+| **Convert digits surrounding the letter "E" to a number in scientific notation** | `123E4` becomes `1.23E+06` |
+| **Convert continuous letters and numbers to a date** | `JAN1` becomes `1-Jan` |
+
+> **Caution:** Leading zeros are **not** kept by default. ZIP codes, EINs, and account numbers can be changed without warning, and digits lost past the 15th cannot be recovered. Format the column as **Text** before you type or paste, or import with Power Query and set the column type to Text. These options do not control Power Query. See [Microsoft: Set automatic data conversions](https://support.microsoft.com/en-us/excel/set-automatic-data-conversions).
 
 ---
 
@@ -342,6 +346,8 @@ Access: **File → Options** or **Alt+F, T**
 | Option | Description | Default |
 |--------|-------------|---------|
 | **Update links to other documents** | Refresh links | On |
+| **Set precision as displayed** | Permanently rounds stored values to the displayed format. **Cannot be undone** | Off |
+| **Use 1904 date system** | Shifts dates by 1,462 days when mixed with 1900-system workbooks | Off |
 | **Save external link values** | Store linked data | On |
 
 ### General
@@ -505,11 +511,13 @@ Access: **File → Options** or **Alt+F, T**
 #### ActiveX Settings
 | Option | Description | Default |
 |--------|-------------|---------|
-| **Disable all controls without notification** | Silent block | - |
-| **Prompt me before enabling UFI controls** | Prompt for unsafe | Selected |
+| **Disable all controls without notification** | Silent block | Selected (Excel 2024 and 365) |
+| **Prompt me before enabling UFI controls** | Prompt for unsafe | - |
 | **Prompt me before enabling all controls** | Prompt for all | - |
 | **Enable all controls without restrictions** | Allow all | - |
 | **Safe Mode** | Safe initialization | On |
+
+Older versions prompted by default. Source: [Microsoft: ActiveX controls are disabled by default](https://support.microsoft.com/en-us/office/vba/activex-controls-are-disabled-by-default-in-microsoft-365-and-office-2024).
 
 #### Macro Settings
 | Option | Description | Default |
@@ -519,6 +527,8 @@ Access: **File → Options** or **Alt+F, T**
 | **Disable VBA macros except digitally signed** | Require signature | - |
 | **Enable VBA macros** | Allow all | - |
 | **Trust access to the VBA project object model** | Automation access | Off |
+
+> Macros in files from the internet are blocked regardless of this setting. See [Microsoft: Macros from the internet are blocked by default](https://learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked).
 
 #### Protected View
 | Option | Description | Default |

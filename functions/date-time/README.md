@@ -4,10 +4,12 @@
 
 ## Function Quick Reference
 
+Examples assume A1 holds 12/14/2025 3:30:00 PM.
+
 | Function | Purpose | Example |
 |----------|---------|---------|
-| **TODAY** | Current date | `=TODAY()` → 12/14/2025 |
-| **NOW** | Current date/time | `=NOW()` → 12/14/2025 3:45 PM |
+| **TODAY** | Current date | `=TODAY()` → today's date |
+| **NOW** | Current date/time | `=NOW()` → date and time now |
 | **DATE** | Create date | `=DATE(2025,12,25)` |
 | **TIME** | Create time | `=TIME(14,30,0)` → 2:30 PM |
 | **YEAR** | Extract year | `=YEAR(A1)` → 2025 |
@@ -16,8 +18,8 @@
 | **HOUR** | Extract hour | `=HOUR(A1)` → 15 |
 | **MINUTE** | Extract minute | `=MINUTE(A1)` → 30 |
 | **SECOND** | Extract second | `=SECOND(A1)` → 0 |
-| **WEEKDAY** | Day of week (1-7) | `=WEEKDAY(A1)` → 7 |
-| **WEEKNUM** | Week number | `=WEEKNUM(A1)` → 50 |
+| **WEEKDAY** | Day of week (1-7) | `=WEEKDAY(A1)` → 1 (12/14/2025 is a Sunday) |
+| **WEEKNUM** | Week number | `=WEEKNUM(A1)` → 51 (weeks start Sunday; `=ISOWEEKNUM(A1)` → 50) |
 | **DATEDIF** | Date difference | `=DATEDIF(A1,B1,"Y")` |
 | **DAYS** | Days between | `=DAYS(B1,A1)` → 30 |
 | **EDATE** | Add months | `=EDATE(A1,3)` |

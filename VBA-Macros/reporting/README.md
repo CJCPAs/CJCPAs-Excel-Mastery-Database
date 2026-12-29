@@ -11,13 +11,13 @@
 | [ExportToPDF](#export-to-pdf) | Save worksheet or workbook as PDF |
 | [ExportAllSheetsToPDF](#export-all-sheets-to-pdf) | Create PDF of entire workbook |
 | [CreateReportPackage](#create-report-package) | Bundle multiple reports |
-| [EmailReport](#email-report-via-outlook) | Send report via Outlook |
-| [PrintAreaSetup](#setup-print-area) | Define and manage print areas |
+| [EmailReportViaOutlook](#email-report-via-outlook) | Send report via Outlook |
+| [SetupPrintArea](#setup-print-area) | Define and manage print areas |
 | [AddPageBreaks](#add-page-breaks) | Insert strategic page breaks |
 | [CreateCoverPage](#create-cover-page) | Generate report cover page |
 | [AddTableOfContents](#add-table-of-contents) | Auto-generate TOC |
 | [DateStampReport](#date-stamp-report) | Add date/time stamps |
-| [CreateDashboard](#create-summary-dashboard) | Build KPI dashboard |
+| [CreateSummaryDashboard](#create-summary-dashboard) | Build KPI dashboard |
 
 ---
 
@@ -102,7 +102,7 @@ Create a single PDF containing all worksheets.
 ```vba
 Sub ExportAllSheetsToPDF()
     '================================================
-    ' Export Entire Workbook to PDF
+    ' Export Entire Workbook to PDF (visible sheets)
     '================================================
 
     Dim filePath As String
@@ -110,8 +110,13 @@ Sub ExportAllSheetsToPDF()
 
     Set wb = ThisWorkbook
 
+    ' Drop the extension (.xlsm, .xlsx, ...)
+    Dim baseName As String
+    baseName = wb.Name
+    If InStrRev(baseName, ".") > 0 Then baseName = Left(baseName, InStrRev(baseName, ".") - 1)
+
     filePath = Application.GetSaveAsFilename( _
-        InitialFileName:=Replace(wb.Name, ".xlsx", "") & "_" & Format(Date, "YYYYMMDD") & ".pdf", _
+        InitialFileName:=baseName & "_" & Format(Date, "YYYYMMDD") & ".pdf", _
         FileFilter:="PDF Files (*.pdf), *.pdf", _
         Title:="Export Workbook to PDF")
 
@@ -157,7 +162,24 @@ Sub ExportSelectedSheetsToPDF()
 
     selectedSheets = Split(sheetsToExport, ",")
 
+    ' Check every name first
+    Dim chk As Worksheet
+    For i = 0 To UBound(selectedSheets)
+        Set chk = Nothing
+        On Error Resume Next
+        Set chk = ThisWorkbook.Worksheets(Trim(selectedSheets(i)))
+        On Error GoTo 0
+        If chk Is Nothing Then
+            MsgBox "Sheet not found: " & Trim(selectedSheets(i)), vbExclamation
+            Exit Sub
+        ElseIf chk.Visible <> xlSheetVisible Then
+            MsgBox "Unhide this sheet first: " & chk.Name, vbExclamation
+            Exit Sub
+        End If
+    Next i
+
     ' Select the sheets
+    ThisWorkbook.Activate
     ThisWorkbook.Sheets(Trim(selectedSheets(0))).Select
     For i = 1 To UBound(selectedSheets)
         ThisWorkbook.Sheets(Trim(selectedSheets(i))).Select Replace:=False
@@ -168,18 +190,21 @@ Sub ExportSelectedSheetsToPDF()
         InitialFileName:="Selected_Sheets_" & Format(Date, "YYYYMMDD") & ".pdf", _
         FileFilter:="PDF Files (*.pdf), *.pdf")
 
-    If filePath = "False" Then Exit Sub
-
     ' Export selected sheets
-    ActiveSheet.ExportAsFixedFormat _
-        Type:=xlTypePDF, _
-        Filename:=filePath, _
-        Quality:=xlQualityStandard, _
-        IncludeDocProperties:=True, _
-        IgnorePrintAreas:=False, _
-        OpenAfterPublish:=True
+    If filePath <> "False" Then
+        ActiveSheet.ExportAsFixedFormat _
+            Type:=xlTypePDF, _
+            Filename:=filePath, _
+            Quality:=xlQualityStandard, _
+            IncludeDocProperties:=True, _
+            IgnorePrintAreas:=False, _
+            OpenAfterPublish:=True
+    End If
 
-    MsgBox "Selected sheets exported!", vbInformation
+    ' Ungroup. While sheets are grouped, anything typed goes into ALL of them.
+    ThisWorkbook.Sheets(Trim(selectedSheets(0))).Select
+
+    If filePath <> "False" Then MsgBox "Selected sheets exported!", vbInformation
 
 End Sub
 ```
@@ -194,6 +219,7 @@ Bundle multiple reports into organized package.
 Sub CreateReportPackage()
     '================================================
     ' Create Report Package (Multiple PDFs)
+    ' Running it twice on one day overwrites that day's PDFs
     '================================================
 
     Dim folderPath As String
@@ -223,7 +249,11 @@ Sub CreateReportPackage()
 
     ' Export each sheet
     For Each ws In ThisWorkbook.Worksheets
-        includeSheet = MsgBox("Include '" & ws.Name & "' in report package?", vbYesNo + vbQuestion)
+        ' Hidden and empty sheets cannot be exported
+        includeSheet = vbNo
+        If ws.Visible = xlSheetVisible And Application.WorksheetFunction.CountA(ws.Cells) > 0 Then
+            includeSheet = MsgBox("Include '" & ws.Name & "' in report package?", vbYesNo + vbQuestion)
+        End If
 
         If includeSheet = vbYes Then
             ws.ExportAsFixedFormat _
@@ -253,6 +283,10 @@ End Sub
 ## Email Report via Outlook
 
 Send report as email attachment.
+
+**Needs classic Outlook for Windows.** The "new Outlook", Outlook on the web and Outlook for Mac do not offer the automation these macros use.
+
+**Client data:** ordinary email attachments are not encrypted by these macros. For tax, payroll or other personal information use your firm's secure portal or encrypted email. Check the recipient before you press Send; autocomplete mistakes are a common cause of data breaches.
 
 ```vba
 Sub EmailReportViaOutlook()
@@ -305,8 +339,13 @@ Sub EmailReportViaOutlook()
         .Subject = subject
         .body = body
         .Attachments.Add filePath
-        .Display  ' Use .Send to send automatically
+        .Display  ' Review before sending. Do not switch to .Send for client data
     End With
+
+    ' Outlook keeps its own copy; do not leave the report in the TEMP folder
+    On Error Resume Next
+    Kill filePath
+    On Error GoTo 0
 
     Set OutMail = Nothing
     Set OutApp = Nothing
@@ -326,6 +365,15 @@ Sub EmailWorkbookAsAttachment()
 
     toAddress = InputBox("Enter recipient email:", "Email Workbook")
     If toAddress = "" Then Exit Sub
+
+    If ThisWorkbook.Path = "" Then
+        MsgBox "Save this workbook once before emailing it.", vbExclamation
+        Exit Sub
+    End If
+
+    ' Sends EVERYTHING in the file, including hidden sheets and comments
+    If MsgBox("This saves the workbook and attaches all of it, hidden sheets included. Continue?", _
+              vbYesNo + vbExclamation) <> vbYes Then Exit Sub
 
     ' Save workbook first
     ThisWorkbook.Save
@@ -514,7 +562,19 @@ Sub CreateCoverPage()
 
     reportTitle = InputBox("Report Title:", "Cover Page", "Financial Statements")
     clientName = InputBox("Client Name:", "Cover Page", "Client Name")
-    periodEnd = InputBox("Period Ending:", "Cover Page", Format(DateSerial(Year(Date), 12, 31), "December 31, yyyy"))
+    periodEnd = InputBox("Period Ending:", "Cover Page", Format(DateSerial(Year(Date) - 1, 12, 31), "mmmm d, yyyy"))
+
+    Dim wsOld As Object
+    On Error Resume Next
+    Set wsOld = ThisWorkbook.Sheets("Cover")
+    On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Cover sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     ' Create cover sheet
     Set wsCover = ThisWorkbook.Sheets.Add(Before:=ThisWorkbook.Sheets(1))
@@ -543,6 +603,7 @@ Sub CreateCoverPage()
         .Range("A20").HorizontalAlignment = xlCenter
         .Range("A20:H20").Merge
 
+        .Range("A22").NumberFormat = "@"  ' Keep the date exactly as typed
         .Range("A22").Value = periodEnd
         .Range("A22").Font.Size = 18
         .Range("A22").Font.Bold = True
@@ -561,6 +622,7 @@ Sub CreateCoverPage()
         .Range("A37:H37").Merge
 
         ' Date prepared
+        .Range("A40").NumberFormat = "@"
         .Range("A40").Value = Format(Date, "mmmm d, yyyy")
         .Range("A40").Font.Size = 11
         .Range("A40").HorizontalAlignment = xlCenter
@@ -599,9 +661,17 @@ Sub AddTableOfContents()
     Dim tocRow As Long
 
     ' Create TOC sheet
+    Dim wsOld As Object
     On Error Resume Next
-    ThisWorkbook.Sheets("Contents").Delete
+    Set wsOld = ThisWorkbook.Sheets("Contents")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Contents sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsTOC = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(1))
     wsTOC.Name = "Contents"
@@ -620,11 +690,11 @@ Sub AddTableOfContents()
         tocRow = 4
 
         For Each ws In ThisWorkbook.Worksheets
-            If ws.Name <> "Contents" And ws.Name <> "Cover" Then
+            If ws.Name <> "Contents" And ws.Name <> "Cover" And ws.Visible = xlSheetVisible Then
                 ' Add hyperlink to sheet
                 .Hyperlinks.Add Anchor:=.Cells(tocRow, 1), _
                     Address:="", _
-                    SubAddress:="'" & ws.Name & "'!A1", _
+                    SubAddress:="'" & Replace(ws.Name, "'", "''") & "'!A1", _
                     TextToDisplay:=ws.Name
 
                 ' Try to get description from A2
@@ -668,7 +738,7 @@ Sub DateStampReport()
     stampLocation = InputBox("Where to add stamp?" & vbCrLf & _
                             "1 = Header" & vbCrLf & _
                             "2 = Footer" & vbCrLf & _
-                            "3 = Cell (select first)", _
+                            "3 = Cell (select an empty one first)", _
                             "Date Stamp", "3")
 
     Select Case stampLocation
@@ -681,6 +751,10 @@ Sub DateStampReport()
             MsgBox "Date stamp added to footer.", vbInformation
 
         Case "3"
+            If Application.WorksheetFunction.CountA(Selection) > 0 Then
+                MsgBox "The selected cell is not empty. Select a blank cell first.", vbExclamation
+                Exit Sub
+            End If
             Selection.Value = "Generated: " & Format(Now, "mm/dd/yyyy hh:mm AM/PM")
             Selection.Font.Italic = True
             Selection.Font.Size = 9
@@ -719,9 +793,17 @@ Sub CreateSummaryDashboard()
     Dim wsDash As Worksheet
 
     ' Create dashboard sheet
+    Dim wsOld As Object
     On Error Resume Next
-    ThisWorkbook.Sheets("Dashboard").Delete
+    Set wsOld = ThisWorkbook.Sheets("Dashboard")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing Dashboard sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsDash = ThisWorkbook.Sheets.Add(Before:=ThisWorkbook.Sheets(1))
     wsDash.Name = "Dashboard"
@@ -809,8 +891,9 @@ End Sub
 |---------|------|
 | Portrait | `PageSetup.Orientation = xlPortrait` |
 | Landscape | `PageSetup.Orientation = xlLandscape` |
+| Turn on "Fit to" (needed before the next two) | `PageSetup.Zoom = False` |
 | Fit to 1 page wide | `PageSetup.FitToPagesWide = 1` |
-| Fit to 1 page tall | `PageSetup.FitToPagesTall = 1` |
+| Fit to 1 page tall | `PageSetup.FitToPagesTall = 1` (`False` = as many pages as needed) |
 | Margins | `PageSetup.LeftMargin = Application.InchesToPoints(0.5)` |
 | Center horizontally | `PageSetup.CenterHorizontally = True` |
 | Print gridlines | `PageSetup.PrintGridlines = True` |

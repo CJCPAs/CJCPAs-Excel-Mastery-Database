@@ -1,6 +1,6 @@
 # Accounts Payable Audit VBA
 
-> **AP Audit - Search for Unrecorded Liabilities** - Complete VBA for auditing payables per GAAS/GAAP
+> **AP Audit - Search for Unrecorded Liabilities** - VBA starting points for auditing payables per GAAS/GAAP
 
 ---
 
@@ -32,6 +32,8 @@ General ledger detail for AP accounts
 | F | `Debit` | 0 |
 | G | `Credit` | 15000 |
 | H | `Source` | AP |
+
+`GL_Detail` needs an opening-balance line (or all activity since inception) for the balance to tie.
 
 ### Input Sheet 2: `AP_Aging`
 Accounts payable aging report
@@ -81,15 +83,19 @@ Sub AuditAccountsPayable()
     ' OUTPUTS:
     '   - Creates "AP_Audit" worksheet with all test results
     '   - Performs search for unrecorded liabilities
-    '   - Tests cutoff
+    '   - Cutoff is a separate macro: TestPurchaseCutoff
     '   - Analyzes vendor concentrations
     '
     ' ASSERTIONS TESTED:
     '   - COMPLETENESS (primary - unrecorded liabilities)
-    '   - Existence (vendor confirmation)
-    '   - Accuracy (invoice agreement)
+    '   - Existence (vendor confirmation - manual)
+    '   - Accuracy (invoice agreement - manual)
     '   - Cutoff (goods/services received)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsAP As Worksheet
@@ -117,9 +123,12 @@ Sub AuditAccountsPayable()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("AP_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("AP_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "AP_Audit"
@@ -134,7 +143,7 @@ Sub AuditAccountsPayable()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
         .Range("A4").Value = "Materiality: " & Format(MATERIALITY, "$#,##0")
 
@@ -158,7 +167,8 @@ Sub AuditAccountsPayable()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
         For i = 2 To lastRow
-            If Left(wsGL.Cells(i, 3).Value, 2) = "20" Then  ' AP accounts
+            If Left(wsGL.Cells(i, 3).Value, 2) = "20" And _
+               OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then  ' AP accounts
                 glBalance = glBalance + wsGL.Cells(i, 7).Value - wsGL.Cells(i, 6).Value
             End If
         Next i
@@ -171,6 +181,12 @@ Sub AuditAccountsPayable()
         For i = 2 To lastRow
             subBalance = subBalance + wsAP.Cells(i, 6).Value
         Next i
+
+        If subBalance = 0 Then
+            Application.ScreenUpdating = True
+            MsgBox "AP_Aging column F totals zero. Check the sub-ledger.", vbCritical
+            Exit Sub
+        End If
 
         Dim reconDiff As Double
         reconDiff = glBalance - subBalance
@@ -244,9 +260,6 @@ Sub AuditAccountsPayable()
                 Dim invNum As String
                 Dim vendorName As String
                 Dim foundInAP As Boolean
-                Dim yearEnd As Date
-
-                yearEnd = DateSerial(Year(Date), 12, 31)
 
                 disbAmt = wsDisb.Cells(i, 7).Value
 
@@ -258,14 +271,15 @@ Sub AuditAccountsPayable()
                     If IsDate(wsDisb.Cells(i, 6).Value) Then
                         invDate = wsDisb.Cells(i, 6).Value
                     Else
-                        invDate = Date  ' Default to current if not a date
+                        invDate = yearEnd  ' No valid date: treat as potentially unrecorded, not as OK
                     End If
 
-                    ' Check if invoice was in Y/E AP
+                    ' Check if invoice was in Y/E AP (same vendor AND invoice number)
                     foundInAP = False
                     Dim j As Long
                     For j = 2 To apLastRow
-                        If wsAP.Cells(j, 3).Value = invNum Then
+                        If CStr(wsAP.Cells(j, 3).Value) = invNum And _
+                           CStr(wsAP.Cells(j, 1).Value) = CStr(wsDisb.Cells(i, 3).Value) Then
                             foundInAP = True
                             Exit For
                         End If
@@ -275,25 +289,26 @@ Sub AuditAccountsPayable()
                     .Cells(auditRow, 2).Value = wsDisb.Cells(i, 2).Value
                     .Cells(auditRow, 3).Value = vendorName
                     .Cells(auditRow, 4).Value = invNum
-                    .Cells(auditRow, 5).Value = invDate
+                    .Cells(auditRow, 5).Value = wsDisb.Cells(i, 6).Value
                     .Cells(auditRow, 6).Value = disbAmt
 
                     If foundInAP Then
                         .Cells(auditRow, 7).Value = "Yes"
-                        .Cells(auditRow, 8).Value = "Properly recorded"
+                        .Cells(auditRow, 8).Value = "In Y/E AP"
                         .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
                     Else
                         ' Invoice dated before Y/E but not in AP?
                         If invDate <= yearEnd Then
                             .Cells(auditRow, 7).Value = "NO"
-                            .Cells(auditRow, 8).Value = "UNRECORDED LIABILITY"
+                            .Cells(auditRow, 8).Value = "POSSIBLE UNRECORDED - CHECK ACCRUALS"
                             .Cells(auditRow, 8).Interior.Color = RGB(255, 199, 206)
                             unrecordedCount = unrecordedCount + 1
                             unrecordedAmount = unrecordedAmount + disbAmt
                         Else
                             .Cells(auditRow, 7).Value = "N/A"
-                            .Cells(auditRow, 8).Value = "2025 invoice - OK"
-                            .Cells(auditRow, 8).Interior.Color = RGB(198, 239, 206)
+                            .Cells(auditRow, 8).Value = "Post-Y/E invoice - CHECK RECEIPT DATE"
+                            ' Goods or services received before Y/E but invoiced after are a common unrecorded liability
+                            .Cells(auditRow, 8).Interior.Color = RGB(255, 235, 156)
                         End If
                     End If
 
@@ -308,7 +323,7 @@ Sub AuditAccountsPayable()
 
             ' Summary
             auditRow = auditRow + 1
-            .Cells(auditRow, 1).Value = "UNRECORDED LIABILITIES IDENTIFIED:"
+            .Cells(auditRow, 1).Value = "POSSIBLE UNRECORDED LIABILITIES (before checking accruals and receipt dates):"
             .Cells(auditRow, 1).Font.Bold = True
             auditRow = auditRow + 1
 
@@ -321,7 +336,7 @@ Sub AuditAccountsPayable()
             .Cells(auditRow, 2).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
             If unrecordedAmount >= MATERIALITY Then
-                .Cells(auditRow, 3).Value = "MATERIAL - PROPOSE ADJUSTMENT"
+                .Cells(auditRow, 3).Value = "MATERIAL - INVESTIGATE, PROPOSE ADJUSTMENT"
                 .Cells(auditRow, 3).Interior.Color = RGB(255, 199, 206)
             ElseIf unrecordedAmount >= TRIVIAL Then
                 .Cells(auditRow, 3).Value = "Above trivial - document"
@@ -482,7 +497,7 @@ Sub AuditAccountsPayable()
 
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " GL to sub-ledger reconciliation"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Search for unrecorded liabilities"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsDisb Is Nothing, ChrW(9744), ChrW(10003)) & " Search for unrecorded liabilities"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Vendor concentration analysis"
         auditRow = auditRow + 1
@@ -512,6 +527,16 @@ Sub AuditAccountsPayable()
            "Review the AP_Audit worksheet.", vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -524,6 +549,10 @@ Sub TestPurchaseCutoff()
     ' Purchase Cutoff Testing
     ' Tests purchases/receipts around year-end
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsCutoff As Worksheet
@@ -543,9 +572,12 @@ Sub TestPurchaseCutoff()
     End If
 
     ' Create cutoff worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Purchase_Cutoff").Delete
+    Set wsCutoff = ThisWorkbook.Sheets("Purchase_Cutoff")
     On Error GoTo 0
+    If Not wsCutoff Is Nothing Then Exit Sub
 
     Set wsCutoff = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsCutoff.Name = "Purchase_Cutoff"
@@ -572,9 +604,6 @@ Sub TestPurchaseCutoff()
         .Range("A4:H4").Font.Color = RGB(255, 255, 255)
 
         cutoffRow = 5
-
-        Dim yearEnd As Date
-        yearEnd = DateSerial(Year(Date), 12, 31)
 
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
@@ -630,6 +659,8 @@ End Sub
 
 ## Output Examples
 
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
+
 ### Generated `AP_Audit` Worksheet
 
 **TEST 1: GL TO SUB-LEDGER RECONCILIATION**
@@ -643,7 +674,7 @@ End Sub
 ├────────────────────────────────┬────────────────┬────────────────┬──────────────────┤
 │ Description                    │ Amount         │ Reference      │ Status           │
 ├────────────────────────────────┼────────────────┼────────────────┼──────────────────┤
-│ GL Balance - Account 2100      │ $687,450       │ TB             │                  │
+│ GL Balance - Accounts 2000-2099│ $687,450       │ TB             │                  │
 │ AP Aging Sub-Ledger Total      │ $687,450       │ Aging Report   │                  │
 │ Difference                     │ $0.00          │                │ ✓ RECONCILED     │
 └────────────────────────────────┴────────────────┴────────────────┴──────────────────┘
@@ -660,7 +691,7 @@ End Sub
 │ 01/05/2025 │ 8901      │ ABC Supplies Inc        │ $12,500    │ 12/28/2024 │ 12/30/2024 │ ✓ Recorded │
 │ 01/08/2025 │ 8905      │ Johnson Manufacturing   │ $45,000    │ 12/15/2024 │ 12/18/2024 │ ✓ Recorded │
 │ 01/12/2025 │ 8912      │ Smith Electric Co       │ $8,750     │ 12/29/2024 │ 12/31/2024 │ ✓ Recorded │
-│ 01/15/2025 │ 8920      │ Premier Logistics       │ $22,300    │ 12/31/2024 │ 01/02/2025 │ ✗ UNRECORD │
+│ 01/15/2025 │ 8920      │ Premier Logistics       │ $22,300    │ 12/31/2024 │ 12/31/2024 │ ✗ UNRECORD │
 │ 01/18/2025 │ 8925      │ XYZ Services            │ $15,600    │ 01/05/2025 │ 01/08/2025 │ ✓ 2025 OK  │
 │ 01/22/2025 │ 8931      │ Global Parts Inc        │ $35,000    │ 12/28/2024 │ 12/30/2024 │ ✗ UNRECORD │
 ├────────────┴───────────┴─────────────────────────┴────────────┴────────────┴────────────┴────────────┤
@@ -668,6 +699,8 @@ End Sub
 │ Proposed Adjustment: DR Expense / CR Accounts Payable                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+*The macro does not read receiving reports. "Goods Rec" is the column you add when you check each flagged item: an invoice dated after year-end is still a year-end liability if the goods or services were received before year-end.*
 
 **TEST 3: VENDOR CONCENTRATION ANALYSIS**
 ```
@@ -726,11 +759,11 @@ End Sub
 
 | Exception | Cause | Resolution |
 |-----------|-------|------------|
-| Unrecorded liability | Invoice not processed | Propose adjustment |
+| Unrecorded liability | Invoice not processed, or received after year-end | Confirm it is not already in accruals; propose adjustment |
 | Vendor concentration | Single source risk | Disclose if significant |
-| Old payables | Disputes, errors | Investigate, write off |
-| Cutoff error | Wrong period | Reclassify |
+| Old payables | Disputes, errors | Investigate; derecognize only when paid or legally released (ASC 405-20), and check state unclaimed-property law |
+| Cutoff error | Wrong period | Propose adjustment |
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ Inventory](./inventory.md) | [➡️ Accrued Expenses](./accrued-expenses.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ Intangible Assets](./intangibles.md) | [➡️ Accrued Expenses](./accrued-expenses.md)

@@ -8,14 +8,14 @@
 
 | Macro | What It Does |
 |-------|--------------|
-| [CreateWorkpaper](#create-workpaper-template) | Generate standard workpaper template |
+| [CreateWorkpaperTemplate](#create-workpaper-template) | Generate standard workpaper template |
 | [AddWorkpaperHeader](#add-workpaper-header) | Insert professional header |
 | [NumberWorkpapers](#auto-number-workpapers) | Auto-number workpaper sheets |
 | [CreatePBCList](#create-pbc-list) | Generate Prepared By Client list |
 | [AddTickmarkLegend](#add-tickmark-legend) | Insert standard tickmarks |
 | [InsertTickmark](#insert-tickmark) | Add tickmark to cell |
-| [AddSignOff](#add-sign-off-section) | Preparer/Reviewer sign-off |
-| [CrossReferenceCell](#cross-reference) | Link to other workpapers |
+| [AddSignOffSection](#add-sign-off-section) | Preparer/Reviewer sign-off |
+| [CrossReference](#cross-reference) | Link to other workpapers |
 | [CreateIndexSheet](#create-index-sheet) | Master workpaper index |
 | [ProtectWorkpaper](#protect-workpaper) | Lock completed workpapers |
 
@@ -44,10 +44,17 @@ Sub CreateWorkpaperTemplate()
 
     clientName = InputBox("Enter client name:", "New Workpaper", "Client Name")
 
+    Dim periodEnd As String
+    periodEnd = InputBox("Period ending:", "New Workpaper", _
+                         Format(Application.WorksheetFunction.EoMonth(Date, -1), "mmmm d, yyyy"))
+
     Set ws = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
 
     On Error Resume Next
     ws.Name = Left(wpRef, 31)
+    If Err.Number <> 0 Then
+        MsgBox "That sheet name is in use or not allowed. The sheet is named " & ws.Name & ".", vbExclamation
+    End If
     On Error GoTo 0
 
     Application.ScreenUpdating = False
@@ -68,7 +75,7 @@ Sub CreateWorkpaperTemplate()
         .Range("A2").Font.Size = 11
 
         ' Header Row 3 - Period
-        .Range("A3").Value = "Period Ending: " & Format(Application.WorksheetFunction.EoMonth(Date, 0), "mmmm d, yyyy")
+        .Range("A3").Value = "Period Ending: " & periodEnd
 
         ' Header border
         .Range("A1:H3").Borders(xlEdgeBottom).LineStyle = xlContinuous
@@ -83,9 +90,9 @@ Sub CreateWorkpaperTemplate()
         ' Procedures section
         .Range("A8").Value = "PROCEDURES PERFORMED:"
         .Range("A8").Font.Bold = True
-        .Range("A9").Value = "1. "
-        .Range("A10").Value = "2. "
-        .Range("A11").Value = "3. "
+        .Range("A9").Value = "1. [Procedure]"
+        .Range("A10").Value = "2. [Procedure]"
+        .Range("A11").Value = "3. [Procedure]"
 
         ' Work area
         .Range("A13").Value = "ANALYSIS:"
@@ -101,7 +108,7 @@ Sub CreateWorkpaperTemplate()
         .Range("A43").Value = "Prepared By:"
         .Range("B43").Value = Environ("USERNAME")
         .Range("C43").Value = "Date:"
-        .Range("D43").Value = Date
+        ' D43 is left blank on purpose: enter the date the work was actually completed
 
         .Range("A44").Value = "Reviewed By:"
         .Range("C44").Value = "Date:"
@@ -154,6 +161,9 @@ Sub AddWorkpaperHeader()
     wpRef = InputBox("W/P Reference:", "Workpaper Header", "A-1")
     wpDesc = InputBox("Description:", "Workpaper Header", "Schedule Description")
 
+    Dim periodEnd As String
+    periodEnd = InputBox("Period End:", "Workpaper Header", Format(DateSerial(Year(Date) - 1, 12, 31), "mm/dd/yyyy"))
+
     ' Insert 4 rows at top
     ws.Rows("1:4").Insert Shift:=xlDown
 
@@ -168,7 +178,7 @@ Sub AddWorkpaperHeader()
         .Range("A2").Value = wpDesc
         .Range("A2").Font.Bold = True
 
-        .Range("A3").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "12/31/yyyy")
+        .Range("A3").Value = "Period: " & periodEnd
 
         ' Bottom border
         .Range("A3:H3").Borders(xlEdgeBottom).LineStyle = xlContinuous
@@ -186,41 +196,61 @@ End Sub
 
 Automatically number/rename workpaper sheets.
 
+**What gets renamed:** only sheets whose cell H1 starts with "W/P", which the template and header macros on this page add. Sheets such as `Trial_Balance` or `General_Ledger` are left alone, because other macros look for those names.
+
+**Run this before cross-referencing.** Excel does not update hyperlinks or typed references when a sheet is renamed. If you renumber later, rebuild the index and fix the cross-references by hand.
+
 ```vba
 Sub NumberWorkpapers()
     '================================================
-    ' Auto-Number Workpaper Sheets
+    ' Auto-Number Workpaper Sheets (H1 starts with "W/P")
     '================================================
 
     Dim ws As Worksheet
+    Dim wpSheets As New Collection
     Dim prefix As String
-    Dim counter As Integer
-    Dim i As Integer
+    Dim newName As String
+    Dim i As Long
+    Dim failed As String
 
     prefix = InputBox("Enter workpaper prefix (e.g., A, B, C):", "Number Workpapers", "A")
     If prefix = "" Then Exit Sub
 
-    counter = 1
+    For Each ws In ThisWorkbook.Worksheets
+        If ws.Range("H1").Text Like "W/P*" Then wpSheets.Add ws
+    Next ws
 
-    For i = 1 To ThisWorkbook.Sheets.Count
-        Set ws = ThisWorkbook.Sheets(i)
+    If wpSheets.Count = 0 Then
+        MsgBox "No sheets with a W/P reference in H1 were found.", vbExclamation
+        Exit Sub
+    End If
 
-        ' Skip index and summary sheets
-        If LCase(ws.Name) <> "index" And LCase(ws.Name) <> "summary" Then
-            On Error Resume Next
-            ws.Name = prefix & "-" & counter
-            On Error GoTo 0
+    If MsgBox("Rename " & wpSheets.Count & " workpaper sheets to " & prefix & "-1, " & prefix & "-2, ...?" & vbCrLf & _
+              "Existing links and cross-references to them will break.", vbYesNo + vbExclamation) <> vbYes Then Exit Sub
 
-            ' Also update W/P ref cell if exists
-            If ws.Range("H1").Value Like "W/P*" Then
-                ws.Range("H1").Value = "W/P: " & prefix & "-" & counter
-            End If
-
-            counter = counter + 1
-        End If
+    ' Pass 1: temporary names, so an old name cannot block a new one
+    For i = 1 To wpSheets.Count
+        wpSheets(i).Name = "~tmp" & i
     Next i
 
-    MsgBox "Numbered " & (counter - 1) & " workpapers.", vbInformation
+    ' Pass 2: final names
+    For i = 1 To wpSheets.Count
+        newName = prefix & "-" & i
+        On Error Resume Next
+        wpSheets(i).Name = newName
+        If Err.Number <> 0 Then
+            failed = failed & vbCrLf & newName & " (sheet is now " & wpSheets(i).Name & ")"
+        Else
+            wpSheets(i).Range("H1").Value = "W/P: " & newName
+        End If
+        On Error GoTo 0
+    Next i
+
+    If failed = "" Then
+        MsgBox "Numbered " & wpSheets.Count & " workpapers.", vbInformation
+    Else
+        MsgBox "These names were in use or not allowed:" & failed, vbExclamation
+    End If
 
 End Sub
 ```
@@ -242,7 +272,19 @@ Sub CreatePBCList()
     Dim periodEnd As String
 
     clientName = InputBox("Client Name:", "PBC List", "Client Name")
-    periodEnd = InputBox("Period End (mm/dd/yyyy):", "PBC List", Format(DateSerial(Year(Date), 12, 31), "mm/dd/yyyy"))
+    periodEnd = InputBox("Period End (mm/dd/yyyy):", "PBC List", Format(DateSerial(Year(Date) - 1, 12, 31), "mm/dd/yyyy"))
+
+    Dim wsOld As Object
+    On Error Resume Next
+    Set wsOld = ThisWorkbook.Sheets("PBC List")
+    On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing PBC List sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set ws = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     ws.Name = "PBC List"
@@ -372,8 +414,9 @@ Sub AddTickmarkLegend()
     Set ws = ActiveSheet
 
     ' Find good location
-    startRow = Application.InputBox("Enter starting row:", "Tickmark Legend", ws.UsedRange.Rows.Count + 3, Type:=1)
+    startRow = Application.InputBox("Enter starting row:", "Tickmark Legend", ws.UsedRange.Row + ws.UsedRange.Rows.Count + 2, Type:=1)
     startCol = Application.InputBox("Enter starting column:", "Tickmark Legend", 1, Type:=1)
+    If startRow < 1 Or startCol < 1 Then Exit Sub  ' Cancel returns 0
 
     With ws
         .Cells(startRow, startCol).Value = "TICKMARK LEGEND"
@@ -474,33 +517,34 @@ Sub InsertTickmark()
         Case Else: Exit Sub
     End Select
 
+    PutTickmark tickmark
+
+End Sub
+
+Private Sub PutTickmark(ByVal mark As String)
+    ' A tickmark replaces what is in the cell, so select a blank cell beside the amount
+    If Application.WorksheetFunction.CountA(Selection) > 0 Then
+        If MsgBox("The selected cell is not empty. Overwrite it?", vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+    End If
+
     With Selection
-        .Value = tickmark
+        .Value = mark
         .HorizontalAlignment = xlCenter
         .Font.Bold = True
         .Font.Color = RGB(0, 112, 192)
     End With
-
 End Sub
 
 Sub TickmarkCheckmark()
-    Selection.Value = ChrW(10003)
-    Selection.Font.Color = RGB(0, 112, 192)
-    Selection.HorizontalAlignment = xlCenter
+    PutTickmark ChrW(10003)
 End Sub
 
 Sub TickmarkFooted()
-    Selection.Value = "F"
-    Selection.Font.Color = RGB(0, 112, 192)
-    Selection.Font.Bold = True
-    Selection.HorizontalAlignment = xlCenter
+    PutTickmark "F"
 End Sub
 
 Sub TickmarkTraced()
-    Selection.Value = "T"
-    Selection.Font.Color = RGB(0, 112, 192)
-    Selection.Font.Bold = True
-    Selection.HorizontalAlignment = xlCenter
+    PutTickmark "T"
 End Sub
 ```
 
@@ -514,13 +558,15 @@ Add preparer and reviewer sign-off.
 Sub AddSignOffSection()
     '================================================
     ' Add Sign-Off Section to Workpaper
+    ' Fills in your Windows user name and today's date, so run it
+    ' when the work is finished, not before. Reviewers sign for themselves.
     '================================================
 
     Dim ws As Worksheet
     Dim startRow As Long
 
     Set ws = ActiveSheet
-    startRow = ws.UsedRange.Rows.Count + 3
+    startRow = ws.UsedRange.Row + ws.UsedRange.Rows.Count + 2
 
     With ws
         ' Box border
@@ -567,6 +613,11 @@ Sub CrossReference()
     xRef = InputBox("Enter cross-reference (e.g., A-1, B-2.1):", "Cross Reference", "A-1")
     If xRef = "" Then Exit Sub
 
+    If Application.WorksheetFunction.CountA(Selection) > 0 Then
+        MsgBox "Select a blank cell first. The reference replaces the cell's contents.", vbExclamation
+        Exit Sub
+    End If
+
     ' Check if referenced sheet exists
     On Error Resume Next
     Set ws = ThisWorkbook.Sheets(xRef)
@@ -601,6 +652,11 @@ Sub CreateBackReference()
     fromSheet = InputBox("Enter source W/P reference:", "Back Reference", "")
     If fromSheet = "" Then Exit Sub
 
+    If Application.WorksheetFunction.CountA(Selection) > 0 Then
+        MsgBox "Select a blank cell first. The link replaces the cell's contents.", vbExclamation
+        Exit Sub
+    End If
+
     ' Add return link
     ActiveSheet.Hyperlinks.Add Anchor:=Selection, _
         Address:="", _
@@ -631,11 +687,21 @@ Sub CreateIndexSheet()
 
     clientName = InputBox("Enter client name:", "Workpaper Index", "Client Name")
 
-    ' Create or clear index sheet
+    Dim periodEnd As String
+    periodEnd = InputBox("Period End:", "Workpaper Index", Format(DateSerial(Year(Date) - 1, 12, 31), "mm/dd/yyyy"))
+
+    ' Rebuilding loses the Prepared By, Reviewed By and Status columns you typed
+    Dim wsOld As Object
     On Error Resume Next
-    Set wsIndex = ThisWorkbook.Sheets("INDEX")
-    If Not wsIndex Is Nothing Then wsIndex.Delete
+    Set wsOld = ThisWorkbook.Sheets("INDEX")
     On Error GoTo 0
+    If Not wsOld Is Nothing Then
+        If MsgBox("Replace the existing INDEX sheet? Anything typed into it will be lost.", _
+                  vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        Application.DisplayAlerts = False
+        wsOld.Delete
+        Application.DisplayAlerts = True
+    End If
 
     Set wsIndex = ThisWorkbook.Sheets.Add(Before:=ThisWorkbook.Sheets(1))
     wsIndex.Name = "INDEX"
@@ -648,7 +714,7 @@ Sub CreateIndexSheet()
         .Range("A1").Font.Size = 14
 
         .Range("A2").Value = clientName
-        .Range("A3").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "12/31/yyyy")
+        .Range("A3").Value = "Period: " & periodEnd
 
         ' Headers
         .Range("A5").Value = "W/P Ref"
@@ -669,7 +735,7 @@ Sub CreateIndexSheet()
                 ' W/P Ref with hyperlink
                 .Hyperlinks.Add Anchor:=.Cells(indexRow, 1), _
                     Address:="", _
-                    SubAddress:="'" & ws.Name & "'!A1", _
+                    SubAddress:="'" & Replace(ws.Name, "'", "''") & "'!A1", _
                     TextToDisplay:=ws.Name
 
                 ' Try to get description from cell A2
@@ -704,7 +770,7 @@ End Sub
 
 ## Protect Workpaper
 
-Lock completed workpapers to prevent changes.
+Lock completed workpapers to prevent accidental changes. Sheet protection is easy to remove and leaves no audit trail, so it does not replace your firm's documentation lockdown and retention controls.
 
 ```vba
 Sub ProtectWorkpaper()
@@ -719,7 +785,7 @@ Sub ProtectWorkpaper()
     Set ws = ActiveSheet
 
     If MsgBox("Protect workpaper: " & ws.Name & "?" & vbCrLf & vbCrLf & _
-              "This will prevent further edits.", vbYesNo + vbQuestion) = vbNo Then
+              "This blocks accidental edits. It is not a security control.", vbYesNo + vbQuestion) = vbNo Then
         Exit Sub
     End If
 

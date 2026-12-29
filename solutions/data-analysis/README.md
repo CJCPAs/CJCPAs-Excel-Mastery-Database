@@ -2,6 +2,8 @@
 
 > **Statistical analysis, trends, distributions, and insights**
 
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
+
 ## Quick Solutions
 
 | I want to... | Solution |
@@ -36,7 +38,7 @@
 ### Mode (Most Frequent)
 ```excel
 =MODE.SNGL(A1:A100)            → Single most common value
-=MODE.MULT(A1:A100)            → All modes (array, Excel 365)
+=MODE.MULT(A1:A100)            → All modes (array; before Excel 2021, select several cells and press Ctrl+Shift+Enter)
 ```
 
 ### Trimmed Mean (Exclude Extremes)
@@ -93,9 +95,9 @@
 
 ### Mean Absolute Deviation
 ```excel
-=AVERAGE(ABS(A1:A100 - AVERAGE(A1:A100)))
+=AVEDEV(A1:A100)
 ```
-(Enter as array formula or use AVERAGEIF approach)
+(Works in every version. The longhand form `=AVERAGE(ABS(A1:A100-AVERAGE(A1:A100)))` needs Ctrl+Shift+Enter in Excel 2019 and earlier.)
 
 ---
 
@@ -157,22 +159,24 @@ What percentile is a specific value?
 =SMALL(A1:A100, 5)               → 5th smallest
 ```
 
-### Dynamic Top 5 List (Excel 365)
+### Dynamic Top 5 List
 ```excel
-=SORT(A1:B100, 2, -1)            → Sort by column 2, descending
-=TAKE(SORT(A1:B100, 2, -1), 5)   → Top 5 rows
+=SORT(A2:B100, 2, -1)            → Sort by column 2, descending (Excel 2021+ / 365)
+=TAKE(SORT(A2:B100, 2, -1), 5)   → Top 5 rows (Excel 2024+ / 365)
 ```
 
 ### Rank with Criteria
 Rank within groups:
 ```excel
-=SUMPRODUCT((B:B=B1)*(C:C>C1))+1
+=SUMPRODUCT(($B$2:$B$100=B2)*($C$2:$C$100>C2))+1
 ```
 (Counts how many in same group have higher value, +1)
 
 ---
 
 ## Outlier Detection
+
+A flagged value is a question to follow up, not proof of an error. Do not delete it because a formula flagged it.
 
 ### IQR Method (Most Common)
 ```excel
@@ -223,6 +227,8 @@ Where B1 = lower bound, B2 = upper bound
 
 **Formula:** `=FREQUENCY(A1:A100, C1:C5)`
 
+Enter it in D1. In Excel 2019 and earlier, first select D1:D6, then press Ctrl+Shift+Enter.
+
 **Result (in D1:D6):**
 | Count | Range |
 |-------|-------|
@@ -235,13 +241,14 @@ Where B1 = lower bound, B2 = upper bound
 
 ### Using COUNTIFS for Bins
 ```excel
-=COUNTIFS(A:A, ">="&C1, A:A, "<"&C2)
+=COUNTIFS(A:A, ">"&C1, A:A, "<="&C2)
 ```
+This counts values above C1 up to and including C2, the same way `FREQUENCY` treats bins.
 
 ### Histogram
-1. Select frequency results
-2. Insert → Charts → Histogram
-3. Or use Bar chart with bins as labels
+1. Select the **raw data** (A1:A100), not the frequency counts
+2. Insert → Charts → Histogram. Excel sets the bins, which you can change under Format Axis
+3. To chart counts you already have, use a Column chart with the bins as labels
 
 ---
 
@@ -310,15 +317,15 @@ Y = SLOPE * X + INTERCEPT
 | 4 | 140 |
 
 ```excel
-Slope:      =SLOPE(B1:B4, A1:A4)     → 13.5
-Intercept:  =INTERCEPT(B1:B4, A1:A4) → 85.5
-Month 5:    =TREND(B1:B4, A1:A4, 5)  → 153
+Slope:      =SLOPE(B1:B4, A1:A4)     → 13
+Intercept:  =INTERCEPT(B1:B4, A1:A4) → 87.5
+Month 5:    =TREND(B1:B4, A1:A4, 5)  → 152.5
 ```
 
 ### Growth Rate
 ```excel
 =GROWTH(known_ys, known_xs, new_xs)   → Exponential trend
-=LOGEST(known_ys, known_xs)            → Growth rate
+=INDEX(LOGEST(known_ys, known_xs), 1) - 1   → Growth rate per period
 ```
 
 ---
@@ -345,23 +352,28 @@ Difference:       =GroupA - GroupB
 =MINIFS(Values, Category, "A")
 =MAXIFS(Values, Category, "A")
 ```
+Needs Excel 2019 or later. Both return 0, not an error, when nothing matches.
 
 ### Full Comparison Table
 ```excel
 Count:   =COUNTIF(Cat, A1)
 Sum:     =SUMIF(Cat, A1, Values)
 Average: =AVERAGEIF(Cat, A1, Values)
-StdDev:  =AGGREGATE(8, 5, IF(Cat=A1, Values))
+StdDev:  =STDEV.S(IF(Cat=A1, Values))
 ```
+In Excel 2019 and earlier, confirm the StdDev formula with Ctrl+Shift+Enter.
 
 ---
 
 ## Forecasting
 
+These functions extend past patterns. They know nothing about new contracts, price changes, or one-time events, so state your assumptions next to any forecast you share.
+
 ### Simple Linear Forecast
 ```excel
 =FORECAST.LINEAR(new_x, known_ys, known_xs)
 ```
+Needs Excel 2016 or later. Earlier versions use `FORECAST` with the same arguments.
 
 ### FORECAST.ETS (Seasonal/Time Series)
 ```excel
@@ -399,6 +411,7 @@ Where Alpha = smoothing factor (0.1 to 0.3 typical)
 ```excel
 =T.TEST(array1, array2, tails, type)
 ```
+Returns the p-value (a probability), not the t-statistic.
 - tails: 1 or 2
 - type: 1=paired, 2=equal variance, 3=unequal variance
 
@@ -416,7 +429,9 @@ Where Alpha = smoothing factor (0.1 to 0.3 typical)
 
 ## Data Analysis Toolpak
 
-Enable: File → Options → Add-ins → Analysis ToolPak
+Enable: File → Options → Add-ins → Manage: Excel Add-ins → Go → check **Analysis ToolPak** → OK
+
+Its results are fixed values. They do not update when the data changes, so rerun the tool.
 
 ### Available Tools
 | Tool | Purpose |
