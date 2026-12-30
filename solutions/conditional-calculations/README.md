@@ -1,6 +1,10 @@
 # Conditional Calculations Solutions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Sum, count, and average based on criteria**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
@@ -10,7 +14,7 @@
 | Sum based on multiple conditions | [SUMIFS](#sum-with-multiple-conditions) |
 | Count items matching criteria | [COUNTIF](#count-with-conditions) |
 | Average with conditions | [AVERAGEIF/AVERAGEIFS](#average-with-conditions) |
-| Find max/min with conditions | [MAXIFS/MINIFS](#max-min-with-conditions) |
+| Find max/min with conditions | [MAXIFS/MINIFS](#maxmin-with-conditions) |
 | Sum across sheets | [3D References](#sum-across-sheets) |
 | Sum visible cells only | [SUBTOTAL](#sum-visible-cells-only) |
 
@@ -128,8 +132,8 @@ Count how many cells match specific criteria.
 
 ### Count Unique Values
 ```excel
-=SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))     // Pre-365
-=ROWS(UNIQUE(A2:A100))                        // Excel 365
+=SUMPRODUCT((A2:A100<>"")/COUNTIF(A2:A100, A2:A100&""))        // Any version, ignores blanks
+=ROWS(UNIQUE(FILTER(A2:A100, A2:A100<>"")))       // Excel 2021+ / 365, ignores blanks
 ```
 
 ---
@@ -236,9 +240,9 @@ Sum only cells that are visible (ignore filtered or hidden rows).
 
 ### Quick Answer
 ```excel
-=SUBTOTAL(9, range)      // 9 = SUM, ignores manually hidden
-=SUBTOTAL(109, range)    // 109 = SUM, ignores filtered AND hidden
-=AGGREGATE(9, 5, range)  // More options available
+=SUBTOTAL(9, range)      // 9 = SUM, skips filtered-out rows but INCLUDES manually hidden rows
+=SUBTOTAL(109, range)    // 109 = SUM, skips filtered-out AND manually hidden rows
+=AGGREGATE(9, 5, range)  // Same rows as 109; other options also skip errors
 ```
 
 ### Full Example
@@ -253,10 +257,10 @@ Sum only cells that are visible (ignore filtered or hidden rows).
 
 **Formula:** `=SUBTOTAL(9, B2:B4)`
 
-**Result:** `250` (ignores the hidden row)
+**Result:** `250`. The filter hides the 200 row, so it is skipped. If you hid that row by hand instead, `SUBTOTAL(9, ...)` would return `450` and `SUBTOTAL(109, ...)` would return `250`.
 
 ### SUBTOTAL Function Codes
-| Code | Function | +100 for filtered |
+| Code (skips filtered rows) | Function | Code (also skips manually hidden rows) |
 |------|----------|-------------------|
 | 1 | AVERAGE | 101 |
 | 2 | COUNT | 102 |
@@ -315,9 +319,9 @@ Calculate weighted average or weighted sum.
 
 **Formula:** `=SUMPRODUCT(B2:B4, C2:C4)`
 
-**Result:** `86.1`
+**Result:** `86.4`
 
-**Explanation:** (85×0.20) + (78×0.30) + (92×0.50) = 86.1
+**Explanation:** (85×0.20) + (78×0.30) + (92×0.50) = 86.4
 
 ---
 
@@ -333,7 +337,9 @@ Format as percentage (Ctrl+Shift+%).
 ```excel
 =(New-Old)/Old
 =(B2-A2)/A2
+=IF(A2=0, "n/a", (B2-A2)/ABS(A2))    // Handles a zero or negative starting value
 ```
+When the old value is zero or negative, a percentage change is often not meaningful. Show the dollar change too.
 
 ### Percentage Difference
 ```excel

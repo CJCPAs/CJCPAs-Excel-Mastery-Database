@@ -1,5 +1,7 @@
 # Data Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Import, transform, sort, filter, and analyze data**
 
 **Ribbon Access:** Press **Alt+A** to activate Data tab
@@ -18,7 +20,7 @@ The Data tab handles all data management operations:
 | [Data Tools](#data-tools-group) | Text to Columns, Remove Duplicates |
 | [Forecast](#forecast-group) | Predictive analysis |
 | [Outline](#outline-group) | Group and subtotal |
-| [Data Types](#data-types-group) | Linked data (Excel 365) |
+| [Data Types](#data-types-group-excel-365) | Linked data (Excel 365) |
 
 ---
 
@@ -35,7 +37,7 @@ The Data tab handles all data management operations:
 | **From File** | Excel Workbook, Text/CSV, XML, JSON, PDF, From Folder, From SharePoint Folder |
 | **From Database** | SQL Server, Access, Analysis Services, SQL Server Analysis Services, Oracle, IBM Db2, MySQL, PostgreSQL, Sybase, Teradata, SAP HANA |
 | **From Azure** | Azure SQL Database, Azure Synapse Analytics, Azure HDInsight, Azure Blob Storage, Azure Table Storage, Azure Data Lake Storage, Azure HDInsight Spark |
-| **From Power Platform** | Power BI datasets, Dataflows, Dataverse |
+| **From Power Platform** | Power BI semantic models, Dataflows, Dataverse |
 | **From Online Services** | SharePoint Online List, Microsoft Exchange Online, Dynamics 365, Salesforce Objects, Salesforce Reports, Google Analytics, Adobe Analytics, etc. |
 | **From Other Sources** | Web, OData Feed, ODBC, OLEDB, Active Directory, Microsoft Exchange, Hadoop File (HDFS), Spark, R script, Python script, Blank Query |
 | **Combine Queries** | Merge (join queries), Append (stack queries) |
@@ -122,8 +124,8 @@ The Data tab handles all data management operations:
 |--------|-------------|----------|
 | **Refresh All** | All queries and connections | Ctrl+Alt+F5 |
 | **Refresh** | Current selection only | Alt+F5 |
-| **Connection Properties** | Configure refresh settings |
-| **Cancel Refresh** | Stop current refresh |
+| **Connection Properties** | Configure refresh settings | - |
+| **Cancel Refresh** | Stop current refresh | - |
 
 #### Connection Properties
 | Tab | Settings |
@@ -157,6 +159,8 @@ The Data tab handles all data management operations:
 | Item | Description | Shortcut |
 |------|-------------|----------|
 | **Sort** | Custom sort dialog | - |
+
+> **Caution:** If Excel asks whether to expand the selection, choose **Expand the selection**. Sorting one column alone separates its values from the rest of each row.
 
 #### Sort Dialog Options
 | Element | Description |
@@ -268,6 +272,8 @@ The Data tab handles all data management operations:
 |------|-------------|----------|
 | **Text to Columns** | Split text into columns | - |
 
+> **Caution:** Results overwrite the cells to the right. Insert blank columns first. Set ID, ZIP, and account number columns to **Text** in Step 3 to keep leading zeros.
+
 #### Text to Columns Wizard
 | Step | Options |
 |------|---------|
@@ -292,6 +298,8 @@ The Data tab handles all data management operations:
 | Item | Description | Shortcut |
 |------|-------------|----------|
 | **Remove Duplicates** | Delete duplicate rows | - |
+
+> **Caution:** This permanently deletes the later rows and does not list what it removed. Work on a copy, and select every column that makes a record unique. Two real transactions can share the same date, vendor, and amount.
 
 #### Remove Duplicates Dialog
 | Option | Description |
@@ -481,6 +489,8 @@ The Data tab handles all data management operations:
 
 ## Data Types Group (Excel 365)
 
+Stocks and Geography need Microsoft 365 or a free Microsoft account in Excel for the web. Other versions can show `#VALUE!`. See [Microsoft: Excel data types](https://support.microsoft.com/en-us/excel/excel-data-types-stocks-and-geography). Values come from an online service and can be delayed, so do not use them as audit evidence of fair value.
+
 ### Stocks
 | Item | Description | Shortcut |
 |------|-------------|----------|
@@ -522,6 +532,8 @@ The Data tab handles all data management operations:
 
 ## Complete Alt Shortcuts Reference
 
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
+
 ### Get & Transform Data Group (Alt+A)
 | Action | Alt Shortcut |
 |--------|--------------|
@@ -529,7 +541,7 @@ The Data tab handles all data management operations:
 | From Text/CSV | Alt+A, F, T |
 | From Web | Alt+A, F, W |
 | From Table/Range | Alt+A, F, R |
-| Recent Sources | Alt+A, C, R |
+| Recent Sources | Follow on-screen KeyTip |
 | Existing Connections | Alt+A, X |
 
 ### Queries & Connections Group (Alt+A)

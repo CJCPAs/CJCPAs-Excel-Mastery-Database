@@ -1,5 +1,7 @@
 # Formulas Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Function library, defined names, formula auditing, and calculation options**
 
 **Ribbon Access:** Press **Alt+M** to activate Formulas tab
@@ -87,11 +89,11 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | **OR** | Any condition true |
 | **XOR** | Exclusive or |
 | **NOT** | Reverse logic |
-| **SWITCH** | Multiple value matching |
+| **SWITCH** | Multiple value matching (Excel 2019+) |
 | **TRUE** | Logical true |
 | **FALSE** | Logical false |
-| **LET** | Define variables (Excel 365) |
-| **LAMBDA** | Create custom functions (Excel 365) |
+| **LET** | Define variables (Excel 2021+ / 365) |
+| **LAMBDA** | Create custom functions (Excel 2024+ / 365) |
 
 ### Text
 | Item | Description | Shortcut |
@@ -140,7 +142,8 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | **Reference** | ROW, ROWS, COLUMN, COLUMNS |
 | **Indirect** | INDIRECT, ADDRESS, OFFSET |
 | **Hyperlink** | HYPERLINK |
-| **Array (365)** | FILTER, SORT, SORTBY, UNIQUE, SEQUENCE |
+| **Array (2021+ / 365)** | FILTER, SORT, SORTBY, UNIQUE |
+| **Array (2024+ / 365)** | TAKE, DROP, VSTACK, HSTACK, CHOOSECOLS, CHOOSEROWS |
 | **Areas** | AREAS, CHOOSE |
 | **Transpose** | TRANSPOSE |
 
@@ -161,7 +164,7 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | **Trig** | SIN, COS, TAN, ASIN, ACOS, ATAN, RADIANS, DEGREES |
 | **Matrix** | MMULT, MINVERSE, MDETERM |
 | **Subtotal** | SUBTOTAL, AGGREGATE |
-| **Sequences** | SEQUENCE (365), ROMAN, ARABIC |
+| **Sequences** | SEQUENCE (2021+ / 365), ROMAN, ARABIC |
 
 ### More Functions
 | Item | Description | Shortcut |
@@ -176,7 +179,7 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | **Cube** | CUBEVALUE, CUBEMEMBER, CUBESET, CUBERANKEDMEMBER |
 | **Information** | ISBLANK, ISERROR, ISNUMBER, ISTEXT, NA, TYPE, CELL, INFO |
 | **Compatibility** | Legacy functions from older Excel |
-| **Web** | WEBSERVICE, FILTERXML, ENCODEURL |
+| **Web** | WEBSERVICE, FILTERXML, ENCODEURL (FILTERXML does not work on Mac or in Excel for the web) |
 
 ---
 
@@ -363,7 +366,7 @@ The Formulas tab provides access to all Excel functions and formula tools:
 |------|-------------|
 | **Automatic** | Calculate after each change |
 | **Automatic Except for Data Tables** | Skip What-If tables |
-| **Manual** | Only when requested |
+| **Manual** | Only when requested. Values can be out of date until you press F9 |
 
 ### Calculate Now
 | Item | Description | Shortcut |
@@ -379,6 +382,8 @@ The Formulas tab provides access to all Excel functions and formula tools:
 
 ## Complete Alt Shortcuts Reference
 
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
+
 ### Function Library Group (Alt+M)
 | Action | Alt Shortcut | Other |
 |--------|--------------|-------|
@@ -388,11 +393,11 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | AutoSum Count | Alt+M, U, C | - |
 | AutoSum Max | Alt+M, U, M | - |
 | AutoSum Min | Alt+M, U, I | - |
-| Recently Used | Alt+M, E | - |
+| Recently Used | Alt+M, R | - |
 | Financial Functions | Alt+M, I | - |
 | Logical Functions | Alt+M, L | - |
 | Text Functions | Alt+M, T | - |
-| Date & Time Functions | Alt+M, D | - |
+| Date & Time Functions | Alt+M, E | - |
 | Lookup & Reference | Alt+M, O | - |
 | Math & Trig Functions | Alt+M, G | - |
 | More Functions | Alt+M, Q | - |
@@ -400,9 +405,9 @@ The Formulas tab provides access to all Excel functions and formula tools:
 ### Defined Names Group (Alt+M)
 | Action | Alt Shortcut | Other |
 |--------|--------------|-------|
-| Name Manager | Alt+M, M | Ctrl+F3 |
-| Define Name | Alt+M, M, N | - |
-| Use in Formula | Alt+M, U | - |
+| Name Manager | Alt+M, N | Ctrl+F3 |
+| Define Name | Alt+M, M, D | - |
+| Use in Formula | Alt+M, S | - |
 | Create from Selection | Alt+M, C | Ctrl+Shift+F3 |
 
 ### Formula Auditing Group (Alt+M)
@@ -422,8 +427,8 @@ The Formulas tab provides access to all Excel functions and formula tools:
 | Action | Alt Shortcut | Other |
 |--------|--------------|-------|
 | Calculation Options | Alt+M, X | - |
-| Calculate Now | Alt+M, X, N | F9 |
-| Calculate Sheet | Alt+M, X, S | Shift+F9 |
+| Calculate Now | Alt+M, B | F9 |
+| Calculate Sheet | Alt+M, J | Shift+F9 |
 
 ---
 
@@ -433,12 +438,12 @@ The Formulas tab provides access to all Excel functions and formula tools:
 |--------|--------------|-------|
 | Insert Function dialog | Alt+M, F | Shift+F3 |
 | AutoSum | Alt+M, U, S | Alt+= |
-| Name Manager | Alt+M, M | Ctrl+F3 |
+| Name Manager | Alt+M, N | Ctrl+F3 |
 | Create names from selection | Alt+M, C | Ctrl+Shift+F3 |
 | Paste name in formula | - | F3 |
 | Show Formulas toggle | Alt+M, H | Ctrl+` |
-| Calculate all workbooks | Alt+M, X, N | F9 |
-| Calculate active sheet | Alt+M, X, S | Shift+F9 |
+| Calculate all workbooks | Alt+M, B | F9 |
+| Calculate active sheet | Alt+M, J | Shift+F9 |
 | Calculate all (forced) | - | Ctrl+Alt+F9 |
 | Recalculate all (rebuild) | - | Ctrl+Shift+Alt+F9 |
 | Trace Precedents | Alt+M, P | - |

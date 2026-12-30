@@ -1,6 +1,10 @@
 # Reporting & Dashboard Solutions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Create professional reports, dashboards, and dynamic displays**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
@@ -35,7 +39,7 @@ Create report titles that update automatically with dates, filters, or parameter
 ```excel
 ="Monthly Report: " & TEXT(TODAY(), "MMMM YYYY")
 ```
-**Result:** `Monthly Report: December 2025`
+**Result:** `Monthly Report: December 2026`
 
 **Title Reflecting Filter Selection:**
 ```excel
@@ -51,7 +55,7 @@ Create report titles that update automatically with dates, filters, or parameter
 ```excel
 ="Q" & ROUNDUP(MONTH(TODAY())/3,0) & " " & YEAR(TODAY()) & " Performance"
 ```
-**Result:** `Q4 2025 Performance`
+**Result:** `Q4 2026 Performance`
 
 ---
 
@@ -61,21 +65,25 @@ Create report titles that update automatically with dates, filters, or parameter
 
 | Purpose | Formula | Result |
 |---------|---------|--------|
-| Today's date | `=TODAY()` | 12/14/2025 |
-| Current time | `=NOW()` | 12/14/2025 3:45 PM |
-| Formatted date | `=TEXT(TODAY(),"dddd, MMMM d, yyyy")` | Saturday, December 14, 2025 |
-| Report timestamp | `="Generated: "&TEXT(NOW(),"MM/DD/YY h:mm AM/PM")` | Generated: 12/14/25 3:45 PM |
+| Today's date | `=TODAY()` | 12/14/2026 |
+| Current time | `=NOW()` | 12/14/2026 3:45 PM |
+| Formatted date | `=TEXT(TODAY(),"dddd, MMMM d, yyyy")` | Monday, December 14, 2026 |
+| Report timestamp | `="Generated: "&TEXT(NOW(),"MM/DD/YY h:mm AM/PM")` | Generated: 12/14/26 3:45 PM |
+
+> `TODAY()` and `NOW()` change every time the file recalculates. For an issued report or workpaper, type the period-end date in an input cell and point formulas to it. Press Ctrl+; to enter today's date as a fixed value.
 
 ### Fiscal Periods
 ```excel
-Fiscal Year (July start):  =IF(MONTH(TODAY())>=7, YEAR(TODAY()), YEAR(TODAY())-1)
-Fiscal Quarter:            =CEILING((MONTH(TODAY())-6)/3, 1) (adjust for fiscal start)
+Fiscal Year (July start, named for the year it ends):    =YEAR(TODAY()) + (MONTH(TODAY())>=7)
+Fiscal Year (July start, named for the year it begins):  =YEAR(TODAY()) - (MONTH(TODAY())<7)
+Fiscal Quarter (July start):                             =ROUNDUP((MOD(MONTH(TODAY())-7, 12)+1)/3, 0)
 ```
+For another start month, replace each 7 with that month's number. December 2026 is fiscal year 2027 by the first formula, 2026 by the second, and fiscal quarter 2.
 
 ### Period Comparisons
 ```excel
-Last Month:      =EOMONTH(TODAY(),-1)
-Same Month LY:   =EDATE(TODAY(),-12)
+Last Month-End:  =EOMONTH(TODAY(),-1)
+Same Date LY:    =EDATE(TODAY(),-12)
 YTD Start:       =DATE(YEAR(TODAY()),1,1)
 ```
 
@@ -121,8 +129,10 @@ Count:      =COUNTA(Data[Customer])
 
 **3. Conditional Formatting for RAG Status**
 - Green: >=100% of target
-- Amber: 80-99% of target
+- Amber: 80% to under 100% of target
 - Red: <80% of target
+
+Add text or a symbol as well as color. Some readers cannot tell red from green, and many reports are printed in black and white.
 
 ---
 
@@ -137,9 +147,9 @@ Count:      =COUNTA(Data[Customer])
 
 **Using Wingdings (Format cell as Wingdings):**
 ```excel
-=IF(A1>=Target,"n",IF(A1>=Target*0.8,"l","n"))
+=IF(A1>=Target,"ü",IF(A1>=Target*0.8,"l","û"))
 ```
-(n=check, l=circle in Wingdings)
+(In Wingdings, ü = check mark, l = circle, û = X)
 
 **Using Unicode Shapes:**
 ```excel
@@ -148,7 +158,7 @@ Count:      =COUNTA(Data[Customer])
 
 ### Trend Arrows
 ```excel
-=IF(Current>Previous,"▲ ",IF(Current<Previous,"▼ ","◆ ")) & TEXT(ABS(Current-Previous)/Previous,"0.0%")
+=IF(Current>Previous,"▲ ",IF(Current<Previous,"▼ ","◆ ")) & IF(Previous=0,"n/a",TEXT(ABS((Current-Previous)/Previous),"0.0%"))
 ```
 **Result:** `▲ 5.2%` or `▼ 3.1%`
 
@@ -156,12 +166,14 @@ Count:      =COUNTA(Data[Customer])
 ```excel
 =REPT("★",ROUND(A1,0)) & REPT("☆",5-ROUND(A1,0))
 ```
+A1 must be from 0 to 5.
 **Result:** `★★★★☆`
 
 ### Progress Percentage with Bar
 ```excel
-=REPT("█",A1*10) & REPT("░",10-A1*10) & " " & TEXT(A1,"0%")
+=REPT("█",ROUND(MIN(MAX(A1,0),1)*10,0)) & REPT("░",10-ROUND(MIN(MAX(A1,0),1)*10,0)) & " " & TEXT(A1,"0%")
 ```
+`MIN` and `MAX` keep the bar between 0% and 100%. Without them, a value above 100% gives `#VALUE!`.
 **Result:** `████████░░ 80%`
 
 ---
@@ -170,12 +182,12 @@ Count:      =COUNTA(Data[Customer])
 
 ### Using REPT Function
 ```excel
-=REPT("|",A1*20) & REPT(".",20-A1*20)
+=REPT("|",ROUND(MIN(MAX(A1,0),1)*20,0)) & REPT(".",20-ROUND(MIN(MAX(A1,0),1)*20,0))
 ```
 
 ### Percentage Bar with Value
 ```excel
-=REPT("▓",ROUND(A1*10,0)) & REPT("░",10-ROUND(A1*10,0)) & " " & TEXT(A1,"0%")
+=REPT("▓",ROUND(MIN(MAX(A1,0),1)*10,0)) & REPT("░",10-ROUND(MIN(MAX(A1,0),1)*10,0)) & " " & TEXT(A1,"0%")
 ```
 
 ### Horizontal Bar Chart Effect
@@ -194,9 +206,11 @@ Use conditional formatting → Data Bars for automatic in-cell bars.
 ### Basic Variance
 ```excel
 Variance ($):    =Actual - Budget
-Variance (%):    =(Actual - Budget) / Budget
-Favorable/Not:   =IF(Actual>=Budget, "Favorable", "Unfavorable")
+Variance (%):    =IF(Budget=0, "n/a", (Actual - Budget) / ABS(Budget))
+Revenue/profit:  =IF(Actual>=Budget, "Favorable", "Unfavorable")
+Expense/cost:    =IF(Actual<=Budget, "Favorable", "Unfavorable")
 ```
+The test reverses for expenses: spending more than budget is unfavorable.
 
 ### Variance Display with Formatting
 ```excel
@@ -208,19 +222,20 @@ Favorable/Not:   =IF(Actual>=Budget, "Favorable", "Unfavorable")
 | Category | Budget | Actual | Var $ | Var % | Status |
 |----------|--------|--------|-------|-------|--------|
 | Revenue | $100,000 | $108,000 | +$8,000 | +8.0% | ▲ |
-| Expenses | $80,000 | $82,000 | -$2,000 | +2.5% | ▼ |
+| Expenses | $80,000 | $82,000 | +$2,000 | +2.5% | ▼ |
 | Profit | $20,000 | $26,000 | +$6,000 | +30.0% | ▲ |
 
 **Formulas:**
 ```excel
 Var $:     =C2-B2
 Var %:     =(C2-B2)/B2
-Status:    =IF(C2>=B2,"▲","▼")
+Status:    =IF((C2-B2)*IF(A2="Expenses",-1,1)>=0,"▲","▼")
 ```
+▲ means favorable and ▼ means unfavorable. The formula reverses the sign for the Expenses row.
 
 ### Conditional Formatting Rules
-- Positive variance: Green fill
-- Negative variance: Red fill
+- Favorable variance: Green fill
+- Unfavorable variance: Red fill (base the rule on the Status column, not the sign of the variance)
 - Near zero (±2%): Yellow fill
 
 ---
@@ -232,16 +247,18 @@ Status:    =IF(C2>=B2,"▲","▼")
 =LARGE(Data, ROW()-StartRow+1)
 ```
 
-### Top 5 with Names (Dynamic Array - Excel 365)
+### Top 5 with Names (Dynamic Array - Excel 2021+ / 365)
 ```excel
 =SORT(FILTER(Data, Data[Sales]>=LARGE(Data[Sales],5)), 2, -1)
 ```
+The 2 assumes Sales is the second column. A tie for fifth place returns more than five rows.
 
 ### Top N Using INDEX/MATCH
 ```excel
 Value:  =LARGE(B:B, ROW(A1))
 Name:   =INDEX(A:A, MATCH(LARGE(B:B, ROW(A1)), B:B, 0))
 ```
+**Ties:** If two people have the same sales, `MATCH` returns the first name both times. Check for duplicate values, or use the `FILTER` version.
 
 ### Ranking Table Example
 
@@ -254,7 +271,7 @@ Name:   =INDEX(A:A, MATCH(LARGE(B:B, ROW(A1)), B:B, 0))
 **Formulas:**
 ```excel
 Rank:        =ROW()-1
-Salesperson: =INDEX(Names, MATCH(LARGE(Sales,A2), Sales, 0))
+Salesperson: =INDEX(Names, MATCH(LARGE(SalesRange,A2), SalesRange, 0))
 Sales:       =LARGE(SalesRange, A2)
 % of Total:  =C2/SUM(SalesRange)
 ```
@@ -268,16 +285,18 @@ Sales:       =LARGE(SalesRange, A2)
 | Metric | This Period | Last Period | Change |
 |--------|-------------|-------------|--------|
 | Revenue | =SUM(...) | =SUM(...) | =B2-C2 |
-| Units | =COUNT(...) | =COUNT(...) | =B3-C3 |
-| Avg Price | =AVERAGE(...) | =AVERAGE(...) | =B4-C4 |
+| Units | =SUM(...) | =SUM(...) | =B3-C3 |
+| Avg Price | =B2/B3 | =C2/C3 | =B4-C4 |
 ```
+Sum the units-sold column. `COUNT` would count invoice lines. Average price is revenue divided by units, not the average of the price column.
 
 ### Period-Over-Period Comparison
 ```excel
 Current Month:    =SUMIFS(Sales, Date, ">="&StartDate, Date, "<="&EndDate)
-Prior Month:      =SUMIFS(Sales, Date, ">="&EDATE(StartDate,-1), Date, "<="&EDATE(EndDate,-1))
-YoY:              =SUMIFS(Sales, Date, ">="&EDATE(StartDate,-12), Date, "<="&EDATE(EndDate,-12))
+Prior Month:      =SUMIFS(Sales, Date, ">="&EDATE(StartDate,-1), Date, "<="&EOMONTH(EndDate,-1))
+Same Month LY:    =SUMIFS(Sales, Date, ">="&EDATE(StartDate,-12), Date, "<="&EOMONTH(EndDate,-12))
 ```
+These assume StartDate is the first and EndDate the last day of a month. `EOMONTH` is needed because `EDATE` of February 28 gives January 28 and drops three days of sales. If your dates include times, use `"<"&` the day after the end date.
 
 ### Metric Cards Formula Set
 ```excel
@@ -325,7 +344,7 @@ Trend Arrow:      =IF(Current>Prior,"▲","▼")
 ### Using Data Validation for Filters
 ```excel
 1. Create dropdown: Data → Data Validation → List
-2. Source: =UniqueRegions (named range)
+2. Source: =$H$2#   (with =SORT(UNIQUE(Region)) in H2; Excel 2021+ / 365. In older versions, use a typed list)
 3. Reference in formulas: =SUMIFS(Sales, Region, $B$1)
 ```
 
@@ -360,7 +379,7 @@ Use grouping (Alt+Shift+Right) to collapse sections:
 | Currency | `$#,##0` | $1,234 |
 | Currency (neg red) | `$#,##0;[Red]-$#,##0` | -$500 |
 | Percentage | `0.0%` | 85.5% |
-| Large numbers | `$#,##0,,"M"` | $1.2M |
+| Large numbers | `$#,##0.0,,"M"` | $1.2M |
 | Variance | `+0.0%;-0.0%` | +5.2% |
 
 ### Consistent Styling
@@ -383,7 +402,7 @@ Use grouping (Alt+Shift+Right) to collapse sections:
 ### Period Calculations
 ```excel
 MTD:     =SUMIFS(Sales, Date, ">="&DATE(YEAR(TODAY()),MONTH(TODAY()),1), Date, "<="&TODAY())
-QTD:     =SUMIFS(Sales, Date, ">="&EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3))+1, Date, "<="&TODAY())
+QTD:     =SUMIFS(Sales, Date, ">="&EOMONTH(TODAY(),-MOD(MONTH(TODAY())-1,3)-1)+1, Date, "<="&TODAY())
 YTD:     =SUMIFS(Sales, Date, ">="&DATE(YEAR(TODAY()),1,1), Date, "<="&TODAY())
 ```
 

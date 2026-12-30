@@ -1,6 +1,8 @@
 # 🔢 Math & Trigonometry Functions
 
-> **80+ functions for mathematical calculations, rounding operations, and trigonometric computations**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
+> **Commonly used functions for mathematical calculations, rounding, and trigonometry**
 
 ## 📋 Table of Contents
 
@@ -34,7 +36,7 @@
 - Calculate grand totals
 
 **Tips:**
-- Ignores text and logical values
+- Ignores text and logical values in referenced cells, so numbers stored as text are silently left out of the total
 - Can handle up to 255 arguments
 - Use SUM instead of + for large ranges
 
@@ -79,7 +81,7 @@
 ```excel
 =SUMIFS(D:D, A:A, "Apple", B:B, ">100")           → Sum where product="Apple" AND value>100
 =SUMIFS(Sales, Region, "North", Month, "Jan")      → Sum sales for North region in January
-=SUMIFS(C:C, A:A, ">=2024-01-01", A:A, "<2024-02-01")  → Sum for date range
+=SUMIFS(C:C, A:A, ">="&DATE(2026,1,1), A:A, "<"&DATE(2026,2,1))  → Sum for January 2026
 ```
 
 **Real-World Use:**
@@ -126,7 +128,7 @@
 ```excel
 =COUNT(A1:A10)            → Count numeric cells
 =COUNT(A:A)               → Count numbers in column
-=COUNT(1,2,"text",TRUE)   → Returns 2 (only counts numbers)
+=COUNT(1,2,"text",TRUE)   → Returns 3 (TRUE typed as an argument counts; TRUE in a referenced cell does not)
 ```
 
 **Related Functions:**
@@ -146,7 +148,7 @@
 ```excel
 =COUNTIF(A1:A10,">50")              → Count values > 50
 =COUNTIF(B:B,"Apple")               → Count cells = "Apple"
-=COUNTIF(C:C,"<>0")                 → Count non-zero values
+=COUNTIF(C:C,">0")+COUNTIF(C:C,"<0")  → Count non-zero numbers ("<>0" also counts blanks and text)
 =COUNTIF(D:D,"*ing")                → Count ending with "ing"
 ```
 
@@ -181,7 +183,7 @@
 ```excel
 =PRODUCT(A1:A5)           → Multiply all values
 =PRODUCT(2,3,4)           → Returns 24
-=PRODUCT(A1:A3,10)        → Multiply range by 10
+=PRODUCT(A1:A3,10)        → Product of A1:A3, times 10
 ```
 
 **Real-World Use:**
@@ -192,13 +194,13 @@
 ---
 
 ### SUBTOTAL
-**Returns a subtotal (ignores hidden rows)**
+**Returns a subtotal (always ignores filtered-out rows; codes 101-111 also ignore manually hidden rows)**
 
 **Syntax:** `=SUBTOTAL(function_num, ref1, [ref2], ...)`
 
 **Function Numbers:**
 ```
-1 = AVERAGE      101 = AVERAGE (ignore hidden)
+1 = AVERAGE      101 = AVERAGE (101-111 also skip manually hidden rows)
 2 = COUNT        102 = COUNT
 3 = COUNTA       103 = COUNTA
 4 = MAX          104 = MAX
@@ -214,7 +216,7 @@
 **Examples:**
 ```excel
 =SUBTOTAL(9,A1:A10)       → Sum (ignores other SUBTOTAL)
-=SUBTOTAL(109,A:A)        → Sum ignoring hidden rows
+=SUBTOTAL(109,A:A)        → Sum ignoring filtered and manually hidden rows
 =SUBTOTAL(1,B2:B100)      → Average
 ```
 
@@ -240,20 +242,21 @@
 **Options:**
 ```
 0 = Ignore nested SUBTOTAL/AGGREGATE
-1 = Ignore hidden rows
-2 = Ignore error values
-3 = Ignore hidden rows and errors
+1 = Ignore hidden rows, nested SUBTOTAL/AGGREGATE
+2 = Ignore error values, nested SUBTOTAL/AGGREGATE
+3 = Ignore hidden rows, error values, nested SUBTOTAL/AGGREGATE
 4 = Ignore nothing
-5 = Ignore hidden columns
-6 = Ignore hidden rows and columns
-7 = Ignore hidden rows, columns, and errors
+5 = Ignore hidden rows
+6 = Ignore error values
+7 = Ignore hidden rows and error values
 ```
+Source: [AGGREGATE function](https://support.microsoft.com/en-us/office/aggregate-function-43b9278e-6aa7-4f17-92b6-e19993fa26df)
 
 **Examples:**
 ```excel
-=AGGREGATE(9,6,A1:A100)              → Sum, ignore hidden rows
-=AGGREGATE(14,6,A1:A100,3)           → 3rd largest, ignore hidden
-=AGGREGATE(15,6,A1:A100,1)           → Smallest, ignore hidden
+=AGGREGATE(9,6,A1:A100)              → Sum, ignore errors
+=AGGREGATE(14,6,A1:A100,3)           → 3rd largest, ignore errors
+=AGGREGATE(15,6,A1:A100,1)           → Smallest, ignore errors
 ```
 
 **Advantages over SUBTOTAL:**
@@ -283,12 +286,12 @@
 **Advanced Tricks:**
 ```excel
 =SUMPRODUCT((Region="North")*(Product="Apple")*Sales)  → Multi-criteria sum
-=SUMPRODUCT(1/COUNTIF(A1:A10,A1:A10))                  → Count unique values
+=SUMPRODUCT((A1:A10<>"")/COUNTIF(A1:A10,A1:A10&""))    → Count distinct values (blanks ignored)
 ```
 
 **Tips:**
 - Arrays must be same size
-- Treats TRUE as 1, FALSE as 0
+- An array of TRUE/FALSE passed on its own counts as 0. Convert it with `--` or by multiplying, as in the examples above
 - More flexible than SUMIFS for complex criteria
 
 ---
@@ -358,7 +361,6 @@
 ```
 
 **Real-World Use:**
-- Round to nearest $0.05 (nickel)
 - Package quantities (boxes of 12)
 - Time increments (15-minute intervals)
 
@@ -393,7 +395,8 @@
 ```excel
 =FLOOR.MATH(4.9)          → 4
 =FLOOR.MATH(4.9, 2)       → 4 (round down to multiple of 2)
-=FLOOR.MATH(-4.3)         → -4
+=FLOOR.MATH(-4.3)         → -5 (away from zero)
+=FLOOR.MATH(-4.3,,1)      → -4 (toward zero)
 ```
 
 ---
@@ -597,7 +600,7 @@
 ```
 
 **Real-World Use:**
-- Calculate variance
+- Size of a difference regardless of direction
 - Distance calculations
 - Error margins
 
@@ -730,12 +733,13 @@
 **Tips:**
 - Recalculates every time worksheet changes
 - Press F9 to force recalculation
-- Use with volatile functions carefully (slows workbook)
+- Volatile: many RAND cells can slow a workbook
+- For an audit sample, copy the results and **Paste Values** at once (or record the seed in a VBA tool). Otherwise the selection changes on the next recalculation and cannot be reproduced
 
 ---
 
 ### SUMX2MY2, SUMX2PY2, SUMXMY2
-**Sum of products of differences**
+**Sums of squares and squared differences of paired values**
 
 **Syntax:**
 ```excel
@@ -814,8 +818,8 @@
 
 ### Calculate Total with Tax
 ```excel
-=SUM(A1:A10) * 1.08          // Add 8% tax
-=SUMPRODUCT(A1:A10, 1.08)    // Alternative
+=SUM(A1:A10) * 1.08          // Add 8% tax (example rate)
+=SUMPRODUCT(A1:A10*1.08)     // Alternative
 ```
 
 ### Running Total
@@ -830,12 +834,13 @@
 
 ### Count Unique Values
 ```excel
-=SUMPRODUCT(1/COUNTIF(A1:A10, A1:A10))
+=SUMPRODUCT((A1:A10<>"")/COUNTIF(A1:A10, A1:A10&""))   // Ignores blanks
 ```
 
 ### Round to Nearest 5 Cents
 ```excel
-=MROUND(A1, 0.05)
+=ROUND(A1*20, 0)/20
+// Avoids MROUND(A1, 0.05), whose midpoint rounding is unreliable with decimal multiples
 ```
 
 ### Check if Even or Odd
@@ -853,12 +858,13 @@
 - Avoid volatile functions (RAND, NOW) in large workbooks
 
 ### Accuracy
-- Use ROUND for display, keep full precision in calculations
-- Be aware of floating-point errors in very large/small numbers
-- Use MROUND for currency to avoid rounding errors
+- Use number formatting to change display only. ROUND changes the value: use it where an amount must be exact to the cent (invoices, journal entries, tax lines)
+- Decimals such as 0.1 are stored approximately, so compare with a tolerance: `=ABS(A1-B1)<0.005`
+- Use ROUND, not MROUND, for currency. [Microsoft notes](https://support.microsoft.com/en-au/excel/functions/mround-function) that MROUND's rounding direction at midpoints is undefined for decimal multiples
+- Excel keeps 15 significant digits: store long account or card numbers as text
 
 ### Common Errors
-- `#DIV/0!` - Division by zero (use IFERROR)
+- `#DIV/0!` - Division by zero (test the denominator: `=IF(B1=0,"",A1/B1)`)
 - `#VALUE!` - Wrong data type or array size mismatch
 - `#NUM!` - Invalid numeric value
 

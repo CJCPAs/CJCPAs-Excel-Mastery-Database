@@ -1,5 +1,7 @@
 # Developer Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **VBA, macros, add-ins, form controls, and XML tools**
 
 **Ribbon Access:** Press **Alt+L** to activate Developer tab
@@ -117,12 +119,16 @@ The Developer tab provides programming and advanced features:
 | **Disable all macros except digitally signed macros** | Require signature |
 | **Enable all macros** | No security (not recommended) |
 
+> **Files from the internet are blocked whatever you choose here.** Excel blocks VBA in downloaded files with a red **Security Risk** bar that has no Enable Content button. If you trust the file, close it, right-click it in File Explorer, choose **Properties**, and check **Unblock**. See [Microsoft: Macros from the internet are blocked by default](https://learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked).
+
 #### Trusted Locations
 | Feature | Description |
 |---------|-------------|
 | **Add folder** | Trust all files in folder |
 | **Subfolders** | Include nested folders |
 | **Network** | Allow network locations |
+
+> **Caution:** Files in a trusted location skip security checks. Use a narrow local folder. Never trust Downloads, Desktop, or a whole drive.
 
 ---
 
@@ -199,6 +205,9 @@ The Developer tab provides programming and advanced features:
 | **Scroll Bar** | Select from range |
 
 #### ActiveX Controls
+
+> **Disabled by default** in Office 2024 (since October 2024) and Microsoft 365 (since April 2025). While disabled, you cannot create or use them. Prefer Form Controls, in-cell checkboxes (365), or data validation. See [Microsoft: ActiveX controls are disabled by default](https://support.microsoft.com/en-us/office/vba/activex-controls-are-disabled-by-default-in-microsoft-365-and-office-2024).
+
 | Control | Purpose |
 |---------|---------|
 | **Command Button** | Programmable button |
@@ -220,8 +229,8 @@ The Developer tab provides programming and advanced features:
 | **Ease of use** | Simpler | More complex |
 | **Formatting** | Limited | Extensive |
 | **Events** | Macro assignment | VBA events |
-| **Compatibility** | Better | Can have issues |
-| **Web** | Works | May not work |
+| **Compatibility** | Better | Disabled by default in 2024 and 365 |
+| **Web** | VBA macros do not run in Excel for the web | Not supported |
 
 ### Design Mode
 | Item | Description | Shortcut |
@@ -347,7 +356,7 @@ The Developer tab provides programming and advanced features:
 ## Common VBA Tasks
 
 ### Assign Macro to Button
-1. Insert → Form Controls → Button
+1. Developer → Insert → Form Controls → Button
 2. Draw button on sheet
 3. Select macro in dialog
 4. Click OK
@@ -364,6 +373,8 @@ The Developer tab provides programming and advanced features:
 ---
 
 ## Complete Alt Shortcuts Reference
+
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
 
 ### Code Group (Alt+L)
 | Action | Alt Shortcut | Other |
@@ -428,11 +439,12 @@ The Developer tab provides programming and advanced features:
 
 | Practice | Description |
 |----------|-------------|
-| **Disable by default** | Use "with notification" setting |
-| **Trusted locations** | Only for known-safe folders |
+| **Disable by default** | Use "with notification" setting. Downloaded files also need to be unblocked |
+| **Trusted locations** | Only narrow, known-safe folders |
 | **Digital signatures** | Sign your own macros |
 | **Review code** | Check macros before running |
-| **Backup** | Save before running unknown macros |
+| **Backup** | Save a copy before running any macro. Undo usually cannot reverse one |
+| **Unknown macros** | Do not run code you have not read or whose source you do not trust |
 
 ---
 

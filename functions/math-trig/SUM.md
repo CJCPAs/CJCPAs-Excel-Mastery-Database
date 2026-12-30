@@ -1,5 +1,7 @@
 # SUM
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Adds up all the numbers you give it - like having a calculator that instantly totals any list of values you point to.
 
@@ -75,7 +77,7 @@ A single number representing the total of all values provided.
 
 **Result:** Sum of all numbers in column A, automatically including new entries.
 
-**Explanation:** Using `A:A` references the entire column, so new data added to column A is automatically included.
+**Explanation:** Using `A:A` references the entire column, so new data added to column A is automatically included. Put the formula in a different column, or it becomes a circular reference.
 
 ---
 
@@ -89,18 +91,18 @@ A single number representing the total of all values provided.
 
 **Formula:** `=SUM(B2:B3, D2:D3)`
 
-**Result:** `4150`
+**Result:** `3950`
 
-**Explanation:** Adds January totals (1000 + 800 = 1800) and March totals (1200 + 950 = 2150), giving 4150.
+**Explanation:** Adds January totals (1000 + 800 = 1800) and March totals (1200 + 950 = 2150), giving 3950.
 
 ## Common Errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| #VALUE! | Text included in range that can't be interpreted as a number | Use SUMIF to filter out text, or clean your data |
+| #VALUE!, #N/A or another error | A cell in the range contains that error, or text was typed directly as an argument (text *in a range* is just ignored) | Fix the source cell, or use `=AGGREGATE(9,6,range)` to skip errors |
 | Result shows 0 | Numbers stored as text | Select cells, use Data > Text to Columns > Finish to convert |
 | Formula shows instead of result | Cell formatted as text | Format cell as Number, then re-enter formula |
-| Unexpected result | Hidden rows included in sum | Use SUBTOTAL(9,...) to ignore hidden rows |
+| Unexpected result | Hidden rows included in sum | Use SUBTOTAL(9,...) to skip filtered-out rows, or SUBTOTAL(109,...) to skip manually hidden rows too |
 
 ## Pro Tips
 
@@ -117,11 +119,11 @@ A single number representing the total of all values provided.
 | [SUMIF](./SUMIF.md) | When you need to sum only cells that meet a condition |
 | [SUMIFS](./SUMIFS.md) | When you need multiple conditions for your sum |
 | [SUMPRODUCT](./SUMPRODUCT.md) | When you need to multiply ranges and then sum the products |
-| [SUBTOTAL](./SUBTOTAL.md) | When you need to sum visible cells only (works with filters) |
-| [AGGREGATE](./AGGREGATE.md) | When you need to ignore errors or hidden rows |
+| [SUBTOTAL](../../01-Functions/Math-Trigonometry/README.md#subtotal) | When you need to sum visible cells only (works with filters) |
+| [AGGREGATE](../../01-Functions/Math-Trigonometry/README.md#aggregate) | When you need to ignore errors or hidden rows |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

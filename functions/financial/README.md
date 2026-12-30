@@ -1,5 +1,7 @@
 # Financial Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Loans, investments, depreciation, and financial analysis**
 
 ## Function Quick Reference
@@ -42,6 +44,12 @@
 ### Investment Growth
 ```excel
 =FV(Rate/12, Years*12, -MonthlyContribution, -InitialAmount)
+```
+
+### Net Present Value with an Upfront Cost
+NPV treats the first value as arriving one full period from now, so keep the time-zero cost outside it (enter the cost as a negative):
+```excel
+=NPV(Rate, Year1:YearN) + InitialCost
 ```
 
 ### Payoff Time

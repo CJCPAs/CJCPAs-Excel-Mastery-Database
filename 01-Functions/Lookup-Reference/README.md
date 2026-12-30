@@ -1,6 +1,8 @@
 # 🔍 Lookup & Reference Functions
 
-> **30+ functions for finding, referencing, and retrieving data - the most powerful tools in Excel**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
+> **Key functions for finding, referencing, and retrieving data**
 
 ## 📋 Table of Contents
 
@@ -46,7 +48,7 @@
 **Common Errors:**
 - `#N/A` - Value not found
 - `#REF!` - Column index too large
-- `#VALUE!` - Wrong data types
+- `#VALUE!` - Column index less than 1, or text where a number is needed
 
 **With Error Handling:**
 ```excel
@@ -56,8 +58,8 @@
 
 **Limitations:**
 - Can't lookup left (use INDEX/MATCH)
-- Column changes break formula
-- Not dynamic (won't expand with table)
+- Inserting or moving columns can return the wrong column without an error
+- A fixed range such as A1:C10 won't include new rows (use an Excel Table)
 
 ---
 
@@ -79,7 +81,7 @@
 ---
 
 ### XLOOKUP
-**Modern replacement for VLOOKUP/HLOOKUP (Excel 365/2021)**
+**Modern replacement for VLOOKUP/HLOOKUP (Excel 2021+ / 365)**
 
 **Syntax:** `=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])`
 
@@ -88,15 +90,15 @@
 - `lookup_array`: Where to search
 - `return_array`: Where to return value from
 - `if_not_found`: (Optional) Value if not found
-- `match_mode`: 0=exact (default), -1=exact or next smaller, 1=exact or next larger, 2=wildcard
+- `match_mode`: 0=exact (default), -1=exact or next smaller, 1=exact or next larger, 2=wildcard (3=regex in some Microsoft 365 builds)
 - `search_mode`: 1=first to last (default), -1=last to first, 2=binary asc, -2=binary desc
 
 **Examples:**
 ```excel
 =XLOOKUP(A1, ProductIDs, Prices)                    → Basic lookup
 =XLOOKUP(A1, IDs, Prices, "Not Found")              → With custom message
-=XLOOKUP(A1, Names, A1:Z1)                          → Return entire row
-=XLOOKUP(A1, Dates, Sales, , 1, 1)                  → Approximate match
+=XLOOKUP(A1, B2:B100, C2:Z100)                      → Return the whole matching row (C:Z)
+=XLOOKUP(A1, Dates, Sales, , -1)                    → Exact match or next earlier date
 ```
 
 **Advantages over VLOOKUP:**
@@ -104,7 +106,7 @@
 ✅ Built-in error handling
 ✅ Returns multiple columns/rows
 ✅ Can search backwards
-✅ Faster and more flexible
+✅ Defaults to exact match
 
 **Real-World Examples:**
 
@@ -115,12 +117,12 @@
 
 **Return Multiple Columns:**
 ```excel
-=XLOOKUP(A1, IDs, B1:E100)              → Returns entire row from B:E
+=XLOOKUP(A1, A2:A100, B2:E100)          → Returns B:E from the matching row
 ```
 
 **Last Occurrence:**
 ```excel
-=XLOOKUP(A1, Transactions, Dates, , 0, -1)  → Find last transaction date
+=XLOOKUP(A1, Customers, Dates, , 0, -1)  → Last matching row (sort by date to get the latest date)
 ```
 
 ---
@@ -163,7 +165,7 @@
 **Parameters:**
 - `lookup_value`: Value to find
 - `lookup_array`: Range to search
-- `match_type`: 0=exact, 1=less than or equal (default), -1=greater than or equal
+- `match_type`: 0=exact, 1=largest value ≤ lookup (default; data must be sorted ascending), -1=smallest value ≥ lookup (sorted descending)
 
 **Examples:**
 ```excel
@@ -187,7 +189,6 @@
 - Can lookup left
 - Column insertions don't break formula
 - More flexible
-- Faster for large datasets
 
 **Two-Way Lookup:**
 ```excel
@@ -197,7 +198,7 @@
 ---
 
 ### XMATCH
-**Modern MATCH with more options (Excel 365/2021)**
+**Modern MATCH with more options (Excel 2021+ / 365)**
 
 **Syntax:** `=XMATCH(lookup_value, lookup_array, [match_mode], [search_mode])`
 
@@ -211,14 +212,16 @@
 **Advantages over MATCH:**
 - More match modes
 - Search direction control
-- Better performance
+- Defaults to exact match
 
 ---
 
 ## Modern Dynamic Arrays
 
+The functions below need Excel 2021 or later, or Microsoft 365. TAKE, DROP, CHOOSECOLS, VSTACK, HSTACK and similar array functions need Excel 2024 or Microsoft 365; see [Dynamic Array Functions](../../functions/arrays/README.md).
+
 ### FILTER
-**Returns filtered array based on criteria (Excel 365)**
+**Returns filtered array based on criteria (Excel 2021+ / 365)**
 
 **Syntax:** `=FILTER(array, include, [if_empty])`
 
@@ -247,13 +250,13 @@
 
 **Top N Results:**
 ```excel
-=FILTER(Data, Sales>=LARGE(Sales, 10))          → Top 10
+=FILTER(Data, Sales>=LARGE(Sales, 10))          → Top 10 (more if there are ties)
 ```
 
 ---
 
 ### SORT
-**Sorts array by specified columns (Excel 365)**
+**Sorts array by specified columns (Excel 2021+ / 365)**
 
 **Syntax:** `=SORT(array, [sort_index], [sort_order], [by_col])`
 
@@ -279,7 +282,7 @@
 ---
 
 ### SORTBY
-**Sorts array by another array (Excel 365)**
+**Sorts array by another array (Excel 2021+ / 365)**
 
 **Syntax:** `=SORTBY(array, by_array1, [sort_order1], [by_array2], [sort_order2], ...)`
 
@@ -294,7 +297,7 @@
 ---
 
 ### UNIQUE
-**Returns unique values from range (Excel 365)**
+**Returns unique values from range (Excel 2021+ / 365)**
 
 **Syntax:** `=UNIQUE(array, [by_col], [exactly_once])`
 
@@ -305,7 +308,7 @@
 
 **Examples:**
 ```excel
-=UNIQUE(A1:A100)                        → Unique values from A
+=UNIQUE(A1:A100)                        → Unique values from A (blank cells appear as 0)
 =UNIQUE(A1:C100)                        → Unique rows
 =UNIQUE(A1:A100, FALSE, TRUE)           → Values appearing exactly once
 ```
@@ -318,7 +321,7 @@
 
 **Count Unique:**
 ```excel
-=COUNTA(UNIQUE(A1:A100))                → Count distinct values
+=ROWS(UNIQUE(FILTER(A1:A100, A1:A100<>"")))  → Count distinct values, ignoring blanks
 ```
 
 **Unique with Sort:**
@@ -329,7 +332,7 @@
 ---
 
 ### SEQUENCE
-**Generates sequence of numbers (Excel 365)**
+**Generates sequence of numbers (Excel 2021+ / 365)**
 
 **Syntax:** `=SEQUENCE(rows, [columns], [start], [step])`
 
@@ -349,13 +352,13 @@
 
 **With Dates:**
 ```excel
-=TODAY() + SEQUENCE(7) - 1              → Next 7 days
+=TODAY() + SEQUENCE(7) - 1              → 7 days starting today
 ```
 
 ---
 
 ### RANDARRAY
-**Generates array of random numbers (Excel 365)**
+**Generates array of random numbers (Excel 2021+ / 365)**
 
 **Syntax:** `=RANDARRAY([rows], [columns], [min], [max], [integer])`
 
@@ -563,7 +566,6 @@
 **Advantages:**
 - Lookup left or right
 - Column changes don't break formula
-- Faster for large data
 - More flexible
 
 **Two-Way Lookup (Matrix):**
@@ -581,7 +583,7 @@
 
 ### Multiple Criteria Lookup
 
-**Using XLOOKUP (Excel 365):**
+**Using XLOOKUP (Excel 2021+ / 365):**
 ```excel
 =XLOOKUP(1, (Criteria1=Range1)*(Criteria2=Range2), ReturnRange)
 ```
@@ -619,10 +621,10 @@
 **Find closest value ≤ lookup value:**
 ```excel
 =VLOOKUP(A1, Table, 2, TRUE)            → Must be sorted ascending
-=XLOOKUP(A1, Range1, Range2, , 1)       → Exact or next smaller
+=XLOOKUP(A1, Range1, Range2, , -1)      → Exact or next smaller (no sort needed)
 ```
 
-**Use:** Tax brackets, pricing tiers, grade cutoffs
+**Use:** Pricing tiers, grade cutoffs, finding a *marginal* tax rate (the tax itself needs each bracket computed in turn, not amount × rate)
 
 ---
 
@@ -630,7 +632,7 @@
 
 **Partial Match:**
 ```excel
-=VLOOKUP("*apple*", A:B, 2, FALSE)      → Find any cell containing "apple"
+=VLOOKUP("*apple*", A:B, 2, FALSE)      → First row whose column A contains "apple"
 =XLOOKUP(A1&"*", Range1, Range2, , 2)   → Wildcard match
 ```
 
@@ -640,7 +642,7 @@
 
 **XLOOKUP (Returns array):**
 ```excel
-=XLOOKUP(A1, IDs, B1:E100)              → Returns entire row B:E
+=XLOOKUP(A1, A2:A100, B2:E100)          → First match only, columns B:E
 ```
 
 **FILTER:**
@@ -660,6 +662,7 @@
 **INDEX/MATCH:**
 ```excel
 =INDEX(ReturnRange, MATCH(2, 1/(LookupRange=LookupValue), 1))
+// Ctrl+Shift+Enter before Excel 2021
 ```
 
 ---
@@ -672,9 +675,9 @@
 | XLOOKUP | Modern lookup | `=XLOOKUP(A1,IDs,Prices)` |
 | INDEX | Get value at position | `=INDEX(A:A,10)` |
 | MATCH | Find position | `=MATCH(A1,B:B,0)` |
-| FILTER | Filter by criteria | `=FILTER(A:C,B:B>100)` |
-| SORT | Sort array | `=SORT(A:A,-1)` |
-| UNIQUE | Unique values | `=UNIQUE(A:A)` |
+| FILTER | Filter by criteria | `=FILTER(A2:C100,B2:B100>100)` |
+| SORT | Sort array | `=SORT(A2:A100,1,-1)` |
+| UNIQUE | Unique values | `=UNIQUE(A2:A100)` |
 | OFFSET | Dynamic reference | `=OFFSET(A1,5,0)` |
 | INDIRECT | Text to reference | `=INDIRECT("A"&ROW())` |
 | CHOOSE | Select from list | `=CHOOSE(2,"A","B","C")` |
@@ -689,7 +692,7 @@
 ✗ =IFERROR(VLOOKUP(A1, Table, 2, 0), "Not Found")
 ```
 
-### Use INDEX/MATCH Instead of VLOOKUP (Pre-365)
+### Use INDEX/MATCH Instead of VLOOKUP (Before Excel 2021)
 ```excel
 ✓ =INDEX(Prices, MATCH(A1, IDs, 0))
 ✗ =VLOOKUP(A1, A:B, 2, 0)

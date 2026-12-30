@@ -1,5 +1,7 @@
 # Reconciliation VBA Macros
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **There's a VBA for That!** - Match transactions, find variances, complete reconciliations faster
 
 ---
@@ -9,15 +11,15 @@
 | Macro | What It Does |
 |-------|--------------|
 | [CreateReconTemplate](#create-reconciliation-template) | Generate reconciliation worksheet |
-| [MatchTransactions](#match-transactions) | Auto-match by amount or reference |
+| [MatchTransactions](#match-transactions) | Auto-match by amount |
 | [MatchByMultipleCriteria](#match-by-multiple-criteria) | Match on amount AND date |
-| [HighlightUnmatched](#highlight-unmatched-items) | Color-code unmatched items |
+| [HighlightUnmatchedItems](#highlight-unmatched-items) | Color-code unmatched items |
 | [CalculateVariance](#calculate-variance) | Compute and display differences |
 | [AgeOutstandingItems](#age-outstanding-items) | Categorize by age buckets |
 | [BankRecTemplate](#bank-reconciliation-template) | Bank rec specific template |
-| [ReconcileToZero](#reconcile-to-zero-check) | Verify recon balances to zero |
-| [AddTickmarks](#add-reconciliation-tickmarks) | Insert standard tick marks |
-| [GenerateReconReport](#generate-reconciliation-report) | Summary report of recon status |
+| [ReconcileToZeroCheck](#reconcile-to-zero-check) | Verify recon balances to zero |
+| [AddReconciliationTickmarks](#add-reconciliation-tickmarks) | Insert standard tick marks |
+| [GenerateReconciliationReport](#generate-reconciliation-report) | Summary report of recon status |
 
 ---
 
@@ -41,6 +43,9 @@ Sub CreateReconTemplate()
 
     On Error Resume Next
     ws.Name = Left(sheetName, 31)
+    If Err.Number <> 0 Then
+        MsgBox "That sheet name is in use or not allowed. The sheet is named " & ws.Name & ".", vbExclamation
+    End If
     On Error GoTo 0
 
     Application.ScreenUpdating = False
@@ -55,7 +60,7 @@ Sub CreateReconTemplate()
         .Range("A3").Value = "Account:"
         .Range("B3").Value = sheetName
         .Range("A4").Value = "Period End:"
-        .Range("B4").Value = Application.WorksheetFunction.EoMonth(Date, 0)
+        .Range("B4").Value = Application.WorksheetFunction.EoMonth(Date, -1)  ' Last month-end; edit as needed
         .Range("B4").NumberFormat = "mmmm d, yyyy"
         .Range("A5").Value = "Prepared By:"
         .Range("B5").Value = Environ("USERNAME")
@@ -109,7 +114,7 @@ Sub CreateReconTemplate()
         .Range("B42").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
         .Range("A43").Value = "DIFFERENCE:"
-        .Range("B43").Formula = "=B9-B42"
+        .Range("B43").Formula = "=ROUND(B9-B42,2)"
         .Range("B43").Font.Bold = True
         .Range("B43").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
@@ -144,18 +149,20 @@ End Sub
 
 Automatically match transactions between two columns based on amount.
 
+**Layout:** source amounts in one column, amounts to compare in another, plus two blank status columns side by side. Row 2 of the source does not have to relate to row 2 of the compare list, so each list needs its own status.
+
+**Amount alone is weak evidence.** Two unrelated items can share an amount. Review the matches, or use [MatchByMultipleCriteria](#match-by-multiple-criteria).
+
 ```vba
 Sub MatchTransactions()
     '================================================
     ' Match Transactions by Amount
-    ' Compares two columns and marks matches
+    ' One-to-one: each compare item is used once
     '================================================
 
     Dim ws As Worksheet
-    Dim rngSource As Range
-    Dim rngCompare As Range
-    Dim cellSource As Range
-    Dim cellCompare As Range
+    Dim i As Long, j As Long
+    Dim lastSource As Long, lastCompare As Long
     Dim matchCount As Long
     Dim sourceCol As Integer
     Dim compareCol As Integer
@@ -163,54 +170,49 @@ Sub MatchTransactions()
 
     Set ws = ActiveSheet
 
-    ' Get source column
     sourceCol = Application.InputBox("Enter SOURCE column number (e.g., 1 for A):", "Match Transactions", 1, Type:=1)
     If sourceCol = 0 Then Exit Sub
 
-    ' Get compare column
     compareCol = Application.InputBox("Enter COMPARE column number:", "Match Transactions", 2, Type:=1)
     If compareCol = 0 Then Exit Sub
 
-    ' Status column
-    statusCol = Application.InputBox("Enter STATUS column number:", "Match Transactions", 3, Type:=1)
+    statusCol = Application.InputBox("Enter the first of two blank STATUS columns (source status, then compare status):", _
+                                     "Match Transactions", 3, Type:=1)
     If statusCol = 0 Then Exit Sub
+
+    ' Rows that already have a status are skipped, so use blank columns on the first run
+    lastSource = ws.Cells(ws.Rows.Count, sourceCol).End(xlUp).Row
+    lastCompare = ws.Cells(ws.Rows.Count, compareCol).End(xlUp).Row
 
     Application.ScreenUpdating = False
 
-    Dim lastRow As Long
-    lastRow = ws.Cells(ws.Rows.Count, sourceCol).End(xlUp).Row
+    For i = 2 To lastSource
+        If ws.Cells(i, statusCol).Value = "" And ws.Cells(i, sourceCol).Value <> "" And _
+           IsNumeric(ws.Cells(i, sourceCol).Value) Then
 
-    ' Loop through source column
-    For Each cellSource In ws.Range(ws.Cells(2, sourceCol), ws.Cells(lastRow, sourceCol))
-        If cellSource.Value <> "" And ws.Cells(cellSource.Row, statusCol).Value = "" Then
+            For j = 2 To lastCompare
+                If ws.Cells(j, statusCol + 1).Value = "" And ws.Cells(j, compareCol).Value <> "" And _
+                   IsNumeric(ws.Cells(j, compareCol).Value) Then
 
-            ' Search compare column for match
-            For Each cellCompare In ws.Range(ws.Cells(2, compareCol), ws.Cells(lastRow, compareCol))
-                If cellCompare.Value <> "" And ws.Cells(cellCompare.Row, statusCol).Value = "" Then
-
-                    ' Check if amounts match (with rounding tolerance)
-                    If Round(cellSource.Value, 2) = Round(cellCompare.Value, 2) Then
-                        ' Mark both as matched
-                        ws.Cells(cellSource.Row, statusCol).Value = "Matched"
-                        ws.Cells(cellCompare.Row, statusCol).Value = "Matched"
+                    ' Compare to the cent
+                    If Round(CDbl(ws.Cells(i, sourceCol).Value), 2) = Round(CDbl(ws.Cells(j, compareCol).Value), 2) Then
+                        ws.Cells(i, statusCol).Value = "Matched-" & j
+                        ws.Cells(j, statusCol + 1).Value = "Matched-" & i
+                        ws.Cells(i, sourceCol).Interior.Color = RGB(198, 239, 206)
+                        ws.Cells(j, compareCol).Interior.Color = RGB(198, 239, 206)
                         matchCount = matchCount + 1
-
-                        ' Highlight in green
-                        ws.Cells(cellSource.Row, sourceCol).Interior.Color = RGB(198, 239, 206)
-                        ws.Cells(cellCompare.Row, compareCol).Interior.Color = RGB(198, 239, 206)
-
                         Exit For
                     End If
 
                 End If
-            Next cellCompare
+            Next j
 
         End If
-    Next cellSource
+    Next i
 
     Application.ScreenUpdating = True
 
-    MsgBox "Matched " & matchCount & " transactions.", vbInformation
+    MsgBox "Matched " & matchCount & " transactions. Review them: amounts can match by chance.", vbInformation
 
 End Sub
 ```
@@ -230,6 +232,7 @@ Sub MatchByMultipleCriteria()
 
     Dim ws As Worksheet
     Dim lastRow As Long
+    Dim lastCompare As Long
     Dim i As Long, j As Long
     Dim matchCount As Long
 
@@ -242,15 +245,19 @@ Sub MatchByMultipleCriteria()
     ' Column F: Status (Compare)
 
     Set ws = ActiveSheet
-    lastRow = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
+    lastCompare = ws.Cells(ws.Rows.Count, "E").End(xlUp).Row  ' The two lists can differ in length
 
     Application.ScreenUpdating = False
 
     For i = 2 To lastRow
-        If ws.Cells(i, "C").Value = "" And ws.Cells(i, "B").Value <> "" Then
+        ' Rows with no valid date or amount are left unmatched (two blank dates must not count as a match)
+        If ws.Cells(i, "C").Value = "" And IsNumeric(ws.Cells(i, "B").Value) And _
+           ws.Cells(i, "B").Value <> "" And IsDate(ws.Cells(i, "A").Value) Then
 
-            For j = 2 To lastRow
-                If ws.Cells(j, "F").Value = "" And ws.Cells(j, "E").Value <> "" Then
+            For j = 2 To lastCompare
+                If ws.Cells(j, "F").Value = "" And IsNumeric(ws.Cells(j, "E").Value) And _
+                   ws.Cells(j, "E").Value <> "" And IsDate(ws.Cells(j, "D").Value) Then
 
                     ' Match on Amount AND Date
                     If Round(ws.Cells(i, "B").Value, 2) = Round(ws.Cells(j, "E").Value, 2) And _
@@ -326,6 +333,7 @@ End Sub
 Sub ClearHighlights()
     '================================================
     ' Clear All Highlighting
+    ' Removes EVERY fill color on the sheet, including headers
     '================================================
 
     ActiveSheet.Cells.Interior.ColorIndex = xlNone
@@ -383,12 +391,15 @@ Sub InsertVarianceFormula()
     cell1 = Application.InputBox("Enter first cell reference (GL):", "Variance Formula", "B9")
     cell2 = Application.InputBox("Enter second cell reference (Support):", "Variance Formula", "B15")
 
-    ActiveCell.Formula = "=" & cell1 & "-" & cell2
+    ' Cancel returns False
+    If cell1 = "False" Or cell2 = "False" Or cell1 = "" Or cell2 = "" Then Exit Sub
+
+    ActiveCell.Formula = "=ROUND(" & cell1 & "-" & cell2 & ",2)"
 
     ' Format and conditional formatting
     ActiveCell.NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
-    ActiveCell.FormatConditions.Delete
+    ActiveCell.FormatConditions.Delete  ' Replaces any rules already on this one cell
     ActiveCell.FormatConditions.Add Type:=xlCellValue, Operator:=xlNotEqual, Formula1:="0"
     ActiveCell.FormatConditions(1).Interior.Color = RGB(255, 199, 206)
 
@@ -442,6 +453,9 @@ Sub AgeOutstandingItems()
             itemAge = asOfDate - itemDate
 
             Select Case itemAge
+                Case Is < 0
+                    ws.Cells(i, ageCol).Value = "Dated after as-of date"  ' Check the date or the cutoff
+                    ws.Cells(i, ageCol).Interior.Color = RGB(255, 199, 206)
                 Case Is <= 30
                     ws.Cells(i, ageCol).Value = "0-30 Days"
                     ws.Cells(i, ageCol).Interior.Color = RGB(198, 239, 206)  ' Green
@@ -486,8 +500,14 @@ Sub BankRecTemplate()
 
     Set ws = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
 
+    Dim periodEnd As Date
+    periodEnd = Application.WorksheetFunction.EoMonth(Date, -1)  ' Last month-end
+
     On Error Resume Next
-    ws.Name = "BankRec-" & Format(Date, "YYYYMM")
+    ws.Name = "BankRec-" & Format(periodEnd, "YYYYMM")
+    If Err.Number <> 0 Then
+        MsgBox "That sheet name is in use or not allowed. The sheet is named " & ws.Name & ".", vbExclamation
+    End If
     On Error GoTo 0
 
     Application.ScreenUpdating = False
@@ -499,7 +519,7 @@ Sub BankRecTemplate()
         .Range("A1").Font.Size = 14
 
         .Range("A2").Value = acctName
-        .Range("A3").Value = "Period Ending: " & Format(Application.WorksheetFunction.EoMonth(Date, 0), "mmmm d, yyyy")
+        .Range("A3").Value = "Period Ending: " & Format(periodEnd, "mmmm d, yyyy")
 
         ' Balance Per Bank Statement
         .Range("A5").Value = "BALANCE PER BANK STATEMENT"
@@ -570,7 +590,7 @@ Sub BankRecTemplate()
         ' Difference
         .Range("E16").Value = "DIFFERENCE:"
         .Range("E16").Font.Bold = True
-        .Range("G16").Formula = "=C46-G14"
+        .Range("G16").Formula = "=ROUND(C46-G14,2)"
         .Range("G16").Font.Bold = True
         .Range("G16").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
@@ -628,12 +648,16 @@ Sub ReconcileToZeroCheck()
 
     If diffCell Is Nothing Then Exit Sub
 
-    diffValue = diffCell.Value
+    If IsEmpty(diffCell.Cells(1, 1).Value) Or Not IsNumeric(diffCell.Cells(1, 1).Value) Then
+        MsgBox "That cell is blank or not a number.", vbExclamation
+        Exit Sub
+    End If
+    diffValue = diffCell.Cells(1, 1).Value
 
     If Round(diffValue, 2) = 0 Then
-        MsgBox "RECONCILIATION COMPLETE!" & vbCrLf & vbCrLf & _
+        MsgBox "RECONCILIATION BALANCES" & vbCrLf & vbCrLf & _
                "Difference: $0.00" & vbCrLf & vbCrLf & _
-               "The reconciliation balances.", vbInformation, "Reconciled"
+               "Balancing is not the end: check that each reconciling item is valid and supported.", vbInformation, "Balances"
 
         diffCell.Interior.Color = RGB(198, 239, 206)  ' Green
         diffCell.Font.Bold = True
@@ -715,16 +739,22 @@ Sub InsertTickmark()
 
     Dim tickmark As String
 
+    ' VBA's InputBox may show a check mark as "?", so OK stands in for it
     tickmark = InputBox("Enter tickmark:" & vbCrLf & vbCrLf & _
-                        ChrW(10003) & " = Agreed" & vbCrLf & _
+                        "OK = check mark (Agreed)" & vbCrLf & _
                         "F = Footed" & vbCrLf & _
                         "T = Traced" & vbCrLf & _
                         "TB = Trial Balance" & vbCrLf & _
                         "C = Confirmed" & vbCrLf & _
                         "* = See comment", _
-                        "Insert Tickmark", ChrW(10003))
+                        "Insert Tickmark", "OK")
+    If UCase(tickmark) = "OK" Then tickmark = ChrW(10003)
 
     If tickmark <> "" Then
+        ' A tickmark replaces what is in the cell, so protect amounts
+        If Application.WorksheetFunction.CountA(Selection) > 0 Then
+            If MsgBox("The selected cell is not empty. Overwrite it?", vbYesNo + vbExclamation) <> vbYes Then Exit Sub
+        End If
         Selection.Value = tickmark
         Selection.HorizontalAlignment = xlCenter
         Selection.Font.Color = RGB(0, 112, 192)  ' Blue
@@ -749,8 +779,7 @@ Sub GenerateReconciliationReport()
     Dim ws As Worksheet
     Dim wsReport As Worksheet
     Dim reportRow As Long
-    Dim reconSheets As Collection
-    Dim sheetName As Variant
+    Dim periodCell As String, bookCell As String, supportCell As String
 
     ' Create or clear report sheet
     On Error Resume Next
@@ -776,7 +805,7 @@ Sub GenerateReconciliationReport()
         .Range("A4").Value = "Account"
         .Range("B4").Value = "Period"
         .Range("C4").Value = "GL Balance"
-        .Range("D4").Value = "Support Balance"
+        .Range("D4").Value = "Reconciled Support"
         .Range("E4").Value = "Difference"
         .Range("F4").Value = "Status"
         .Range("A4:F4").Font.Bold = True
@@ -787,23 +816,33 @@ Sub GenerateReconciliationReport()
 
         ' Loop through all sheets looking for reconciliations
         For Each ws In ThisWorkbook.Worksheets
-            If Left(ws.Name, 4) = "Acct" Or _
-               Left(ws.Name, 7) = "BankRec" Or _
-               InStr(1, ws.Name, "Recon", vbTextCompare) > 0 Then
+            ' Recognize this page's two templates by their title in A1.
+            ' Change these cell references if you changed the layouts.
+            Select Case ws.Range("A1").Text
+                Case "ACCOUNT RECONCILIATION"
+                    periodCell = "B4": bookCell = "B9": supportCell = "B42"    ' GL vs. reconciled balance
+                Case "BANK RECONCILIATION"
+                    periodCell = "A3": bookCell = "G14": supportCell = "C46"   ' Adjusted book vs. adjusted bank
+                Case Else
+                    periodCell = ""
+            End Select
 
+            If periodCell <> "" Then
                 .Cells(reportRow, 1).Value = ws.Name
-
-                ' Try to find key values (adjust cell references as needed)
-                On Error Resume Next
-                .Cells(reportRow, 2).Value = ws.Range("B4").Value
-                .Cells(reportRow, 3).Value = ws.Range("B9").Value
-                .Cells(reportRow, 4).Value = ws.Range("B15").Value
-                .Cells(reportRow, 5).Formula = "=C" & reportRow & "-D" & reportRow
-                On Error GoTo 0
+                .Cells(reportRow, 2).Value = ws.Range(periodCell).Text
+                .Cells(reportRow, 3).Value = ws.Range(bookCell).Value
+                .Cells(reportRow, 4).Value = ws.Range(supportCell).Value
+                .Cells(reportRow, 5).Formula = "=ROUND(C" & reportRow & "-D" & reportRow & ",2)"
 
                 ' Status based on difference
-                If Abs(.Cells(reportRow, 5).Value) < 0.01 Then
-                    .Cells(reportRow, 6).Value = "Reconciled"
+                If IsError(.Cells(reportRow, 5).Value) Then
+                    .Cells(reportRow, 6).Value = "ERROR"
+                    .Cells(reportRow, 6).Interior.Color = RGB(255, 199, 206)
+                ElseIf .Cells(reportRow, 3).Value = 0 And .Cells(reportRow, 4).Value = 0 Then
+                    .Cells(reportRow, 6).Value = "ZERO/BLANK"  ' May simply not be filled in yet
+                    .Cells(reportRow, 6).Interior.Color = RGB(255, 235, 156)
+                ElseIf Abs(.Cells(reportRow, 5).Value) < 0.01 Then
+                    .Cells(reportRow, 6).Value = "Balances"
                     .Cells(reportRow, 6).Interior.Color = RGB(198, 239, 206)
                 Else
                     .Cells(reportRow, 6).Value = "OPEN"
@@ -816,10 +855,10 @@ Sub GenerateReconciliationReport()
 
         ' Format columns
         .Columns("A").ColumnWidth = 25
-        .Columns("B").ColumnWidth = 15
+        .Columns("B").ColumnWidth = 32
         .Columns("C:E").ColumnWidth = 15
         .Columns("F").ColumnWidth = 12
-        .Range("C5:E" & reportRow - 1).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
+        .Range("C5:E" & reportRow).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
     End With
 

@@ -1,6 +1,8 @@
 # Income Tax Expense Audit VBA
 
-> **Tax Provision Testing** - Complete VBA for auditing income tax expense/benefit per GAAS/GAAP (ASC 740)
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
+> **Tax Provision Testing** - VBA starting points for auditing income tax expense/benefit per GAAS/GAAP (ASC 740)
 
 ---
 
@@ -19,6 +21,8 @@
 
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for tax accounts
+
+Export the ledger **before** year-end closing entries; closing entries zero out the income statement accounts and every total here.
 
 ### Input Sheet 2: `Tax_Provision`
 Income tax provision calculation
@@ -41,7 +45,9 @@ Schedule of book-tax differences
 | D | `Tax_Basis` | 1800000 |
 | E | `Difference` | 700000 |
 | F | `DTA_DTL` | DTL |
-| G | `Deferred_Tax` | 147000 |
+| G | `Deferred_Tax` | 175000 |
+
+Enter `Deferred_Tax` as a **positive** amount for both DTAs and DTLs. The example uses a 25% combined rate (21% federal plus an assumed 5% state rate, net of the federal benefit, is 24.95%). Use the enacted rates that apply to the entity.
 
 ---
 
@@ -69,6 +75,10 @@ Sub AuditIncomeTax()
     '   - Completeness (all items considered)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsProv As Worksheet
     Dim wsDiff As Worksheet
@@ -76,8 +86,8 @@ Sub AuditIncomeTax()
     Dim lastRow As Long, i As Long
     Dim auditRow As Long
 
-    Const FED_RATE As Double = 0.21  ' 21% federal rate
-    Const STATE_RATE As Double = 0.05  ' Assumed state rate
+    Const FED_RATE As Double = 0.21  ' Federal corporate rate, IRC sec. 11(b)
+    Const STATE_RATE As Double = 0.05  ' PLACEHOLDER (reference only): replace with the entity's apportioned rate
 
     On Error Resume Next
     Set wsGL = ThisWorkbook.Sheets("GL_Detail")
@@ -91,9 +101,12 @@ Sub AuditIncomeTax()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Tax_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Tax_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Tax_Audit"
@@ -105,7 +118,7 @@ Sub AuditIncomeTax()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
         .Range("A4").Value = "Reference: ASC 740 - Income Taxes"
 
@@ -133,7 +146,7 @@ Sub AuditIncomeTax()
             acctName = LCase(wsGL.Cells(i, 4).Value)
 
             ' Tax expense accounts (8xxx typically)
-            If Left(acctNum, 1) = "8" Then
+            If Left(acctNum, 1) = "8" And InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 Dim taxAmt As Double
                 taxAmt = wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
 
@@ -240,7 +253,8 @@ Sub AuditIncomeTax()
 
         .Cells(auditRow, 1).Value = "Effective Tax Rate"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Calculate]"
+        .Cells(auditRow, 2).Formula = "=IFERROR(B" & auditRow - 1 & "/B" & auditRow - 2 & ",""Enter pre-tax income"")"
+        .Cells(auditRow, 2).NumberFormat = "0.0%"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Statutory Rate (Federal)"
@@ -284,7 +298,7 @@ Sub AuditIncomeTax()
 
         .Cells(auditRow, 1).Value = "Effective Rate"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Sum]"
+        .Cells(auditRow, 2).Formula = "=SUM(B" & rateStart & ":B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         .Range(.Cells(rateStart, 2), .Cells(auditRow - 1, 2)).NumberFormat = "0.0%"
@@ -329,7 +343,7 @@ Sub AuditIncomeTax()
 
                 If UCase(wsDiff.Cells(i, 6).Value) = "DTA" Then
                     totalDTA = totalDTA + wsDiff.Cells(i, 7).Value
-                Else
+                ElseIf UCase(wsDiff.Cells(i, 6).Value) = "DTL" Then  ' Permanent differences carry no deferred tax
                     totalDTL = totalDTL + wsDiff.Cells(i, 7).Value
                 End If
 
@@ -371,13 +385,13 @@ Sub AuditIncomeTax()
         .Range(.Cells(auditRow, 1), .Cells(auditRow, 4)).Merge
         auditRow = auditRow + 2
 
-        .Cells(auditRow, 1).Value = "Beginning Net Deferred Tax"
+        .Cells(auditRow, 1).Value = "Beginning Net Deferred Tax (DTA +, DTL -)"
         .Cells(auditRow, 2).Value = "[Input PY]"
         .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Deferred Tax Expense/(Benefit)"
-        .Cells(auditRow, 2).Value = glDeferredTax
+        .Cells(auditRow, 1).Value = "Less: Deferred Tax Expense / Add: Benefit"
+        .Cells(auditRow, 2).Value = -glDeferredTax  ' Expense reduces a net asset
         .Cells(auditRow, 2).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
         auditRow = auditRow + 1
 
@@ -393,7 +407,7 @@ Sub AuditIncomeTax()
 
         .Cells(auditRow, 1).Value = "Calculated Ending"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Sum]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 4 & ")+N(B" & auditRow - 3 & ")+N(B" & auditRow - 2 & ")+N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Per Balance Sheet"
@@ -403,7 +417,7 @@ Sub AuditIncomeTax()
 
         .Cells(auditRow, 1).Value = "Difference"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Calc]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 2 & ")-N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         auditRow = auditRow + 2
@@ -468,11 +482,23 @@ Sub AuditIncomeTax()
            "Total Tax Expense: " & Format(glCurrentTax + glDeferredTax, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls inside the 12 months ending on the period end.
+' Lines with no valid date are included rather than silently dropped.
+Private Function InAuditYear(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        InAuditYear = (CDate(glDate) >= DateAdd("yyyy", -1, periodEnd + 1) And CDate(glDate) < periodEnd + 1)
+    Else
+        InAuditYear = True
+    End If
+End Function
 ```
 
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### Tax_Audit Worksheet
 
@@ -482,7 +508,7 @@ The `AuditIncomeTax` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ INCOME TAX EXPENSE - AUDIT WORKPAPER                                                │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 5:30:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 5:30:00 PM                                         │
 │ Reference: ASC 740 - Income Taxes                                                   │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -537,12 +563,12 @@ RATE RECONCILIATION
 │ Description                │ Type      │ Book Basis     │ Tax Basis      │ Difference     │ DTA/DTL │ Deferred Tax        │
 ├────────────────────────────┼───────────┼────────────────┼────────────────┼────────────────┼─────────┼─────────────────────┤
 │ Depreciation               │ Temporary │ $2,500,000     │ $1,800,000     │ $700,000       │ DTL     │ $175,000            │
-│ Allowance for Doubtful Acct│ Temporary │ $150,000       │ $0             │ $150,000       │ DTA     │ ($37,500)           │
-│ Inventory Reserve          │ Temporary │ $85,000        │ $0             │ $85,000        │ DTA     │ ($21,250)           │
-│ Warranty Accrual           │ Temporary │ $200,000       │ $0             │ $200,000       │ DTA     │ ($50,000)           │
-│ Accrued Compensation       │ Temporary │ $125,000       │ $0             │ $125,000       │ DTA     │ ($31,250)           │
-│ Stock Compensation         │ Temporary │ $180,000       │ $60,000        │ $120,000       │ DTA     │ ($30,000)           │
-│ NOL Carryforward           │ Temporary │ $0             │ $200,000       │ ($200,000)     │ DTA     │ ($50,000)           │
+│ Allowance for Credit Losses│ Temporary │ $150,000       │ $0             │ $150,000       │ DTA     │ $37,500             │
+│ Inventory Reserve          │ Temporary │ $85,000        │ $0             │ $85,000        │ DTA     │ $21,250             │
+│ Warranty Accrual           │ Temporary │ $200,000       │ $0             │ $200,000       │ DTA     │ $50,000             │
+│ Accrued Compensation       │ Temporary │ $125,000       │ $0             │ $125,000       │ DTA     │ $31,250             │
+│ Stock Compensation         │ Temporary │ $180,000       │ $60,000        │ $120,000       │ DTA     │ $30,000             │
+│ NOL Carryforward           │ Temporary │ $0             │ $200,000       │ $200,000       │ DTA     │ $50,000             │
 ├────────────────────────────┴───────────┴────────────────┴────────────────┴────────────────┼─────────┼─────────────────────┤
 │                                                                                           │         │                     │
 │ Total Deferred Tax Assets:                                                                │         │ $220,000            │
@@ -551,13 +577,15 @@ RATE RECONCILIATION
 └───────────────────────────────────────────────────────────────────────────────────────────┴─────────┴─────────────────────┘
 ```
 
+*NOL row: the $200,000 is the gross loss carryforward; there is no book basis.*
+
 **TEST 4: DEFERRED TAX ROLLFORWARD**
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ TEST 4: DEFERRED TAX ROLLFORWARD                                            │
 ├─────────────────────────────────────────┬───────────────────────────────────┤
 │ Beginning Net Deferred Tax              │ $120,000 (DTA)              ▓▓▓   │
-│ Deferred Tax Expense/(Benefit)          │ ($75,000)                         │
+│ Less: Deferred Tax Expense/Add: Benefit │ ($75,000)                         │
 │ OCI Items                               │ $0                          ▓▓▓   │
 │ Other Adjustments                       │ $0                          ▓▓▓   │
 ├─────────────────────────────────────────┼───────────────────────────────────┤
@@ -644,9 +672,12 @@ Sub AssessValuationAllowance()
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("VA_Assessment").Delete
+    Set wsAudit = ThisWorkbook.Sheets("VA_Assessment")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "VA_Assessment"
@@ -767,10 +798,12 @@ End Sub
 |-------|----------|
 | **Current vs. Deferred** | Current = amounts payable/refundable for current year; Deferred = future tax consequences |
 | **Temporary Differences** | Differences that will reverse (depreciation, allowances, accruals) |
-| **Permanent Differences** | Differences that will never reverse (meals 50%, fines, municipal interest) |
+| **Permanent Differences** | Differences that will never reverse (50% of most business meals, fines, municipal interest) |
 | **Valuation Allowance** | Required when "more likely than not" DTA won't be realized |
 | **Uncertain Tax Positions** | Two-step process: recognition then measurement |
 | **Deferred Tax Rate** | Use enacted rate expected when temporary difference reverses |
+| **NOL Carrybacks** | Federal NOLs from tax years after 2020 generally carry forward only (farming losses are the main exception) and, if from years after 2017, do not expire but can offset at most 80% of taxable income ([IRC §172](https://www.law.cornell.edu/uscode/text/26/172)). Weigh "carryback availability" and "brief carryforward period" with that in mind; state rules differ |
+| **Rate Reconciliation Disclosure** | [ASU 2023-09](https://dart.deloitte.com/USDART/home/publications/deloitte/heads-up/2025/income-tax-disclosure-considerations-related-adoption-asu-2023-09) expands income tax disclosures. Public business entities: annual periods beginning after December 15, 2024, with a reconciliation in eight required categories, in dollars and percentages. Other entities: one year later (generally calendar 2026), with lighter, qualitative reconciliation disclosure. The simple seven-line reconciliation above is a working tool, not the disclosure |
 
 ---
 
@@ -782,10 +815,10 @@ End Sub
 | **Bad Debt** | Allowance | Direct write-off | Temporary | DTA |
 | **Warranty** | Accrual | When paid | Temporary | DTA |
 | **Prepaid Rent** | Expense | Deduction | Temporary | Either |
-| **Meals** | 100% | 50% | Permanent | N/A |
+| **Meals** | 100% | 50% for most business meals; 0% for most employer-convenience meals and on-site cafeteria costs paid after 2025 ([IRC §274(o)](https://www.irs.gov/pub/irs-drop/n-26-72.pdf)) | Permanent | N/A |
 | **Fines/Penalties** | Expense | Non-deductible | Permanent | N/A |
-| **Stock Comp** | FV expense | When exercised | Temporary | DTA |
+| **Stock Comp** | FV expense | Nonqualified options: when exercised. Incentive stock options: generally no deduction | Temporary (ISOs: permanent) | DTA (ISOs: N/A) |
 
 ---
 
-[⬅️ Back to FS Auditing](../README.md) | [⬅️ Payroll](./payroll.md)
+[⬅️ Back to FS Auditing](../README.md) | [⬅️ Interest Expense](./interest.md)

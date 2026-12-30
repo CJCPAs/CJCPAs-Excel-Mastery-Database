@@ -1,5 +1,7 @@
 # ROUND
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Rounds a number to a specific number of decimal places using standard rounding rules (5 and above rounds up).
 
@@ -115,16 +117,16 @@ The number rounded to the specified number of digits.
 
 | Function | When to Use Instead |
 |----------|-------------------|
-| [ROUNDUP](./ROUNDUP.md) | When you always want to round up (away from zero) |
-| [ROUNDDOWN](./ROUNDDOWN.md) | When you always want to round down (toward zero) |
-| [MROUND](./MROUND.md) | When you want to round to a specific multiple (like 0.05 or 5) |
-| [CEILING](./CEILING.md) | When you want to round up to a multiple |
-| [FLOOR](./FLOOR.md) | When you want to round down to a multiple |
-| [INT](./INT.md) | When you want to round down to the nearest integer (floor function) |
-| [TRUNC](./TRUNC.md) | When you want to truncate (remove decimals without rounding) |
+| [ROUNDUP](../../01-Functions/Math-Trigonometry/README.md#roundup) | When you always want to round up (away from zero) |
+| [ROUNDDOWN](../../01-Functions/Math-Trigonometry/README.md#rounddown) | When you always want to round down (toward zero) |
+| [MROUND](../../01-Functions/Math-Trigonometry/README.md#mround) | When you want to round to a specific multiple (like 0.05 or 5) |
+| [CEILING](../../01-Functions/Math-Trigonometry/README.md#ceiling) | When you want to round up to a multiple |
+| [FLOOR](../../01-Functions/Math-Trigonometry/README.md#floor) | When you want to round down to a multiple |
+| [INT](../../01-Functions/Math-Trigonometry/README.md#int) | When you want to round down to the nearest integer (floor function) |
+| [TRUNC](../../01-Functions/Math-Trigonometry/README.md#trunc) | When you want to truncate (remove decimals without rounding) |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

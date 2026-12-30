@@ -1,5 +1,7 @@
 # View Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Control how you see your workbook: views, zoom, windows, and macros**
 
 **Ribbon Access:** Press **Alt+W** to activate View tab
@@ -43,9 +45,8 @@ The View tab controls your visual workspace:
 #### Page Break Preview Features
 | Feature | Description |
 |---------|-------------|
-| **Blue lines** | Automatic page breaks |
-| **Solid blue** | Manual page breaks |
-| **Dashed blue** | Automatic breaks |
+| **Solid blue lines** | Manual page breaks |
+| **Dashed blue lines** | Automatic page breaks |
 | **Drag breaks** | Adjust manually |
 | **Gray area** | Non-print area |
 | **Page numbers** | Watermarked on pages |
@@ -67,7 +68,7 @@ The View tab controls your visual workspace:
 ### Custom Views
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Custom Views** | Save view settings | - |
+| **Custom Views** | Save view settings. Not available if any sheet in the workbook has an Excel Table | - |
 
 #### Custom Views Dialog
 | Button | Description |
@@ -122,6 +123,13 @@ The View tab controls your visual workspace:
 | Item | Description | Shortcut |
 |------|-------------|----------|
 | **Headings** | Show row/column headers | - |
+
+### Focus Cell (Excel 365)
+| Item | Description | Shortcut |
+|------|-------------|----------|
+| **Focus Cell** | Highlight the row and column of the active cell | Alt+W, E, F |
+
+Available on Windows, Mac, and the web. Source: [Microsoft: Focus Cell is generally available](https://techcommunity.microsoft.com/blog/excelblog/focus-cell-is-now-generally-available-everywhere/4303454).
 
 ---
 
@@ -266,7 +274,7 @@ The View tab controls your visual workspace:
 ### Save Workspace
 | Item | Description | Shortcut |
 |------|-------------|----------|
-| **Save Workspace** | Save window arrangement (legacy) | - |
+| **Save Workspace** | Save window arrangement (legacy; removed in Excel 2013) | - |
 
 ### Switch Windows
 | Item | Description | Shortcut |
@@ -295,7 +303,7 @@ The View tab controls your visual workspace:
 | **Run** | Execute selected macro |
 | **Step Into** | Debug line by line |
 | **Edit** | Open in VBA Editor |
-| **Create** | Record new macro |
+| **Create** | Open the VBA Editor to write a new macro |
 | **Delete** | Remove macro |
 | **Options...** | Set shortcut and description |
 
@@ -319,7 +327,7 @@ The status bar (bottom of Excel) has quick view buttons:
 
 | Button | Description | Shortcut |
 |--------|-------------|----------|
-| **Normal** | Standard view | Ctrl+Shift+N |
+| **Normal** | Standard view | - |
 | **Page Layout** | Print preview view | - |
 | **Page Break Preview** | Page break view | - |
 | **Zoom Slider** | Drag to zoom | - |
@@ -328,6 +336,8 @@ The status bar (bottom of Excel) has quick view buttons:
 ---
 
 ## Complete Alt Shortcuts Reference
+
+> **KeyTip letters vary by Excel version and update channel.** The sequences below are for Excel for Windows and are a guide only. Press **Alt**, then the tab letter, and follow the letters Excel shows on screen. Excel for Mac does not use ribbon KeyTips.
 
 ### Workbook Views Group (Alt+W)
 | Action | Alt Shortcut |
@@ -344,6 +354,7 @@ The status bar (bottom of Excel) has quick view buttons:
 | Gridlines | Alt+W, V, G |
 | Formula Bar | Alt+W, V, F |
 | Headings | Alt+W, V, H |
+| Focus Cell (365) | Alt+W, E, F |
 
 ### Zoom Group (Alt+W)
 | Action | Alt Shortcut |
@@ -411,8 +422,8 @@ The status bar (bottom of Excel) has quick view buttons:
 |------|--------|
 | **Jump to cell** | Ctrl+G, type address |
 | **Jump to name** | Click Name Box, type name |
-| **Return to last cell** | Ctrl+Backspace |
-| **Select visible** | Alt+; (semicolon) |
+| **Scroll back to the active cell** | Ctrl+Backspace |
+| **Select visible cells only** | Alt+; (semicolon). Use before copying filtered data |
 
 ---
 

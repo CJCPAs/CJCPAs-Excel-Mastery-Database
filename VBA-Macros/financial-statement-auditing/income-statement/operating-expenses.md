@@ -1,6 +1,8 @@
 # Operating Expenses Audit VBA
 
-> **OpEx Testing** - Complete VBA for auditing operating expenses per GAAS/GAAP
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
+> **OpEx Testing** - VBA starting points for auditing operating expenses per GAAS/GAAP
 
 ---
 
@@ -19,6 +21,8 @@
 
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for operating expense accounts
+
+Export the ledger **before** year-end closing entries; closing entries zero out the income statement accounts and every total here.
 
 ### Input Sheet 2: `OpEx_Budget`
 Budget vs actual by account (optional)
@@ -56,6 +60,10 @@ Sub AuditOperatingExpenses()
     '   - Classification (proper account)
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsGL As Worksheet
     Dim wsBudget As Worksheet
     Dim wsAudit As Worksheet
@@ -76,9 +84,12 @@ Sub AuditOperatingExpenses()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("OpEx_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("OpEx_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "OpEx_Audit"
@@ -90,7 +101,7 @@ Sub AuditOperatingExpenses()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -119,7 +130,8 @@ Sub AuditOperatingExpenses()
             acctNum = CStr(wsGL.Cells(i, 3).Value)
 
             ' Operating expense accounts (6xxx, 7xxx)
-            If Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7" Then
+            If (Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7") And _
+               InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 acctName = wsGL.Cells(i, 4).Value
                 acctAmt = wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
 
@@ -210,8 +222,10 @@ Sub AuditOperatingExpenses()
 
                 If budget <> 0 Then
                     varPct = variance / Abs(budget)
-                Else
+                ElseIf actual = 0 Then
                     varPct = 0
+                Else
+                    varPct = 1  ' Unbudgeted spending: force review
                 End If
 
                 .Cells(auditRow, 1).Value = wsBudget.Cells(i, 2).Value
@@ -273,8 +287,10 @@ Sub AuditOperatingExpenses()
 
                 If pyActual <> 0 Then
                     pctChg = dollarChg / Abs(pyActual)
-                Else
+                ElseIf cyActual = 0 Then
                     pctChg = 0
+                Else
+                    pctChg = 1  ' No prior-year amount: force review
                 End If
 
                 .Cells(auditRow, 1).Value = wsBudget.Cells(i, 2).Value
@@ -323,13 +339,11 @@ Sub AuditOperatingExpenses()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
         For i = 2 To lastRow
             acctNum = CStr(wsGL.Cells(i, 3).Value)
-            If Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7" Then
+            If (Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7") And _
+               InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 Dim trxDate As Date
-                On Error Resume Next
-                trxDate = wsGL.Cells(i, 1).Value
-                On Error GoTo 0
-
-                If IsDate(trxDate) Then
+                If IsDate(wsGL.Cells(i, 1).Value) Then
+                    trxDate = wsGL.Cells(i, 1).Value
                     Dim mo As Integer
                     mo = Month(trxDate)
                     monthExp(mo) = monthExp(mo) + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
@@ -400,7 +414,8 @@ Sub AuditOperatingExpenses()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
         For i = 2 To lastRow
             acctNum = CStr(wsGL.Cells(i, 3).Value)
-            If Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7" Then
+            If (Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7") And _
+               InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 Dim itemAmt As Double
                 Dim itemDesc As String
 
@@ -463,7 +478,7 @@ Sub AuditOperatingExpenses()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Unusual item identification"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Budget variance analysis (manual)"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsBudget Is Nothing, ChrW(9744), ChrW(10003)) & " Budget and year-over-year variance flags"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Vouching of selected items (manual)"
         auditRow = auditRow + 2
@@ -485,11 +500,23 @@ Sub AuditOperatingExpenses()
            "Total OpEx: " & Format(totalOpEx, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls inside the 12 months ending on the period end.
+' Lines with no valid date are included rather than silently dropped.
+Private Function InAuditYear(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        InAuditYear = (CDate(glDate) >= DateAdd("yyyy", -1, periodEnd + 1) And CDate(glDate) < periodEnd + 1)
+    Else
+        InAuditYear = True
+    End If
+End Function
 ```
 
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### OpEx_Audit Worksheet
 
@@ -499,7 +526,7 @@ The `AuditOperatingExpenses` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ OPERATING EXPENSES - AUDIT WORKPAPER                                                │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 4:30:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 4:30:00 PM                                         │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -573,16 +600,16 @@ The `AuditOperatingExpenses` procedure generates a comprehensive worksheet:
 ├──────────────┬────────────────┬────────────────┬────────────────────────────────────┤
 │ Month        │ Total OpEx     │ Avg            │ Status                             │
 ├──────────────┼────────────────┼────────────────┼────────────────────────────────────┤
-│ Jan          │ $242,000       │ $250,000       │ Normal                             │
-│ Feb          │ $238,000       │ $250,000       │ Normal                             │
-│ Mar          │ $255,000       │ $250,000       │ Normal                             │
-│ Apr          │ $248,000       │ $250,000       │ Normal                             │
-│ May          │ $252,000       │ $250,000       │ Normal                             │
-│ Jun          │ $265,000       │ $250,000       │ Normal                             │
-│ Jul          │ $235,000       │ $250,000       │ Normal                             │
-│ Aug          │ $240,000       │ $250,000       │ Normal                             │
-│ Sep          │ $258,000       │ $250,000       │ Normal                             │
-│ Oct          │ $262,000       │ $250,000       │ Normal                             │
+│ Jan          │ $232,000       │ $250,000       │ Normal                             │
+│ Feb          │ $228,000       │ $250,000       │ Normal                             │
+│ Mar          │ $245,000       │ $250,000       │ Normal                             │
+│ Apr          │ $238,000       │ $250,000       │ Normal                             │
+│ May          │ $242,000       │ $250,000       │ Normal                             │
+│ Jun          │ $255,000       │ $250,000       │ Normal                             │
+│ Jul          │ $225,000       │ $250,000       │ Normal                             │
+│ Aug          │ $230,000       │ $250,000       │ Normal                             │
+│ Sep          │ $248,000       │ $250,000       │ Normal                             │
+│ Oct          │ $252,000       │ $250,000       │ Normal                             │
 │ Nov          │ $275,000       │ $250,000       │ Normal                             │
 │ Dec          │ $330,000       │ $250,000       │ ⚠ HIGH                             │
 ├──────────────┼────────────────┼────────────────┼────────────────────────────────────┤
@@ -599,12 +626,12 @@ The `AuditOperatingExpenses` procedure generates a comprehensive worksheet:
 │ Date       │ Account                    │ Description                            │ Amount     │ Flag        │
 ├────────────┼────────────────────────────┼────────────────────────────────────────┼────────────┼─────────────┤
 │ 03/15/2024 │ Professional Fees          │ Litigation settlement consulting       │ $65,000    │ ⚠ LARGE     │
-│ 06/30/2024 │ Repairs & Maintenance      │ HVAC replacement - correction          │ $52,000    │ ✗ KEYWORD   │
-│ 09/22/2024 │ Travel & Entertainment     │ Executive retreat expenses             │ $48,000    │ ⚠ LARGE     │
+│ 06/30/2024 │ Repairs & Maintenance      │ HVAC replacement - correction          │ $42,000    │ ✗ KEYWORD   │
+│ 09/22/2024 │ Travel & Entertainment     │ Executive retreat expenses             │ $58,000    │ ⚠ LARGE     │
 │ 11/15/2024 │ Professional Fees          │ Year-end audit fee adjustment          │ $35,000    │ ✗ KEYWORD   │
 │ 12/20/2024 │ Marketing & Advertising    │ Reclass from prepaid                   │ $28,000    │ ✗ KEYWORD   │
 └────────────┴────────────────────────────┴────────────────────────────────────────┴────────────┴─────────────┘
-  ⚠ LARGE = Over $50,000 threshold | ✗ KEYWORD = Contains adjust/correct/reclass
+  ⚠ LARGE = Over $50,000 threshold | ✗ KEYWORD = Contains adjust/correct/reclass/related party
 ```
 
 **AUDIT SUMMARY**
@@ -618,7 +645,7 @@ The `AuditOperatingExpenses` procedure generates a comprehensive worksheet:
 │   ✓ Account balance analysis                                                │
 │   ✓ Monthly trend analysis                                                  │
 │   ✓ Unusual item identification                                             │
-│   ☐ Budget variance analysis (manual)                                       │
+│   ✓ Budget and year-over-year variance flags                                │
 │   ☐ Vouching of selected items (manual)                                     │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │ CONCLUSION: [Document conclusion]                                           │
@@ -635,7 +662,12 @@ Sub GenerateVouchingSample()
     ' GENERATE EXPENSE VOUCHING SAMPLE
     '
     ' Creates sample selection for vouching
+    ' Uses the InAuditYear helper from the macro above: paste both into the same module
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsSample As Worksheet
@@ -654,9 +686,12 @@ Sub GenerateVouchingSample()
         Exit Sub
     End If
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Expense_Vouching").Delete
+    Set wsSample = ThisWorkbook.Sheets("Expense_Vouching")
     On Error GoTo 0
+    If Not wsSample Is Nothing Then Exit Sub
 
     Set wsSample = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsSample.Name = "Expense_Vouching"
@@ -693,7 +728,8 @@ Sub GenerateVouchingSample()
             Dim acctNum As String
             acctNum = CStr(wsGL.Cells(i, 3).Value)
 
-            If Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7" Then
+            If (Left(acctNum, 1) = "6" Or Left(acctNum, 1) = "7") And _
+               InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 Dim amt As Double
                 amt = wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
 
@@ -707,7 +743,7 @@ Sub GenerateVouchingSample()
         Dim selected As Object
         Set selected = CreateObject("Scripting.Dictionary")
 
-        Randomize
+        Randomize  ' Haphazard-size random pick, not a statistical sample; items under MIN_AMOUNT are never tested
 
         Dim sampleNum As Long
         sampleNum = 1

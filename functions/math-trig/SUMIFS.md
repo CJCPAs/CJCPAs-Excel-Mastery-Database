@@ -1,5 +1,7 @@
 # SUMIFS
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Adds up numbers that meet multiple conditions at once - like saying "add all sales from the North region AND from January AND over $100."
 
@@ -90,11 +92,11 @@ A single number representing the sum of all cells where ALL criteria were met.
 | South | Jan | 4200 | | |
 | South | Feb | 4800 | | |
 
-**Formula:** `=SUMIFS(C2:C5, A2:A5, D1, B2:B5, E1)`
+**Formula:** `=SUMIFS(C2:C5, A2:A5, D2, B2:B5, E2)`
 
 **Result:** `5000`
 
-**Explanation:** Uses D1 ("North") and E1 ("Jan") as dynamic filters. Changing these cells instantly updates the sum.
+**Explanation:** Uses D2 ("North") and E2 ("Jan") as dynamic filters. Changing these cells instantly updates the sum.
 
 ---
 
@@ -156,14 +158,14 @@ A single number representing the sum of all cells where ALL criteria were met.
 | Function | When to Use Instead |
 |----------|-------------------|
 | [SUMIF](./SUMIF.md) | When you only have one condition |
-| [COUNTIFS](../statistical/COUNTIFS.md) | When you want to count rows meeting multiple criteria |
-| [AVERAGEIFS](../statistical/AVERAGEIFS.md) | When you want the average of values meeting multiple criteria |
-| [MAXIFS](../statistical/MAXIFS.md) | When you want the maximum value meeting criteria |
-| [MINIFS](../statistical/MINIFS.md) | When you want the minimum value meeting criteria |
+| [COUNTIFS](../../01-Functions/Math-Trigonometry/README.md#countifs) | When you want to count rows meeting multiple criteria |
+| [AVERAGEIFS](../../01-Functions/Statistical/README.md#averageifs) | When you want the average of values meeting multiple criteria |
+| [MAXIFS](../../01-Functions/Statistical/README.md#maxifs--minifs) | When you want the maximum value meeting criteria |
+| [MINIFS](../../01-Functions/Statistical/README.md#maxifs--minifs) | When you want the minimum value meeting criteria |
 | [SUMPRODUCT](./SUMPRODUCT.md) | When you need OR logic or more complex calculations |
 
 ## Version Notes
-- **Available in:** Excel 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Not available in:** Excel 2003 (use SUMPRODUCT instead)
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible

@@ -1,5 +1,7 @@
 # VLOOKUP
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Searches for a value in the first column of a table, then returns a value from any column in that same row. Think of it like looking up a person's name in a phone book and getting their phone number.
 
@@ -112,6 +114,7 @@ The value from the specified column in the matching row, or an error if not foun
 | #REF! | col_index_num is larger than table width | Reduce col_index_num or expand table_array |
 | #VALUE! | col_index_num is less than 1 | Use positive integer for column number |
 | Wrong result | Numbers vs text mismatch | Ensure lookup_value matches data type (both numbers or both text) |
+| #N/A or wrong result after copying down | The table reference moved with the formula | Lock it: `$A$2:$C$6` |
 | Wrong result with TRUE | Data not sorted | Sort first column ascending, or use FALSE |
 
 ## Pro Tips
@@ -136,15 +139,15 @@ The value from the specified column in the matching row, or an error if not foun
 |----------|-------------------|
 | [XLOOKUP](./XLOOKUP.md) | Modern replacement - can look in any direction, better error handling |
 | [INDEX](./INDEX.md) + [MATCH](./MATCH.md) | More flexible, can look left, column-insert proof |
-| [HLOOKUP](./HLOOKUP.md) | When your data is organized horizontally |
-| [LOOKUP](./LOOKUP.md) | Simpler syntax for sorted data approximate matches |
+| [HLOOKUP](../../01-Functions/Lookup-Reference/README.md#hlookup) | When your data is organized horizontally |
+| LOOKUP | Simpler syntax for sorted data approximate matches |
 | [FILTER](./FILTER.md) | When you need to return multiple matching rows |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
-- **Note:** Consider using XLOOKUP (Excel 365/2021) as the modern replacement
+- **Note:** Consider using XLOOKUP (Excel 2021+ / 365) as the modern replacement
 
 ---
 [📘 Back to Lookup & Reference Functions](./README.md) | [🏠 Back to Home](../../README.md)

@@ -1,6 +1,8 @@
 # ✅ Data Validation - Complete Guide
 
-> **Control data entry, prevent errors, and ensure data quality with Excel's powerful validation tools**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
+> **Control data entry, prevent errors, and ensure data quality with Excel's validation tools**
 
 ## 📋 Table of Contents
 
@@ -31,6 +33,11 @@
 - ✅ Custom rules with formulas
 - ✅ Improve data quality
 
+**What it does not do:**
+- ⚠️ It checks only what is **typed**. Pasted, filled, imported or formula-calculated values are not checked, and a normal paste replaces the cell's validation rule ([Microsoft](https://support.microsoft.com/en-us/excel/more-on-data-validation))
+- ⚠️ It does not test data that was already there. Use **Data → Data Validation → Circle Invalid Data** to find it
+- ⚠️ It is not a security control. Do not rely on it alone as an internal control
+
 **Common Uses:**
 - Dropdown selection lists
 - Date range restrictions
@@ -38,7 +45,7 @@
 - Text length limits
 - Custom formula validation
 - Prevent duplicates
-- Required fields
+- Flagging incomplete entries (with a check formula)
 
 ---
 
@@ -84,8 +91,9 @@ Source: =Products
 **Method 4: Dynamic Table Column**
 ```
 Allow: List
-Source: =Table1[ProductName]
+Source: =INDIRECT("Table1[ProductName]")
 ```
+A table reference typed straight into the Source box (`=Table1[ProductName]`) is rejected. Use INDIRECT as shown, or define a name (for example `ProductList` → `=Table1[ProductName]`) and use `=ProductList`, which also survives a table rename.
 
 **Example: Status Dropdown**
 ```
@@ -99,12 +107,13 @@ Settings:
 - ✅ Separate items with commas (no spaces unless needed)
 - ✅ Use named ranges for flexibility
 - ✅ Table columns auto-expand
+- ✅ A typed list is limited to 255 characters; use a range for longer lists
 - ✅ Reference can be on different sheet
 
 **Dynamic Dropdown (Based on Another Cell):**
 ```
 Cell A2: Category dropdown (Fruit, Vegetable)
-Cell B2: =INDIRECT(A2)
+Cell B2 validation: Allow List, Source =INDIRECT(A2)
 Named Ranges: Fruit (Apple, Orange), Vegetable (Carrot, Broccoli)
 ```
 
@@ -184,15 +193,15 @@ Start date: =TODAY()
 ```
 Allow: Date
 Data: between
-Start date: 1/1/2024
-End date: 12/31/2024
+Start date: 1/1/2026
+End date: 12/31/2026
 ```
 
 **Example 3: Workdays Only**
 ```
 Allow: Custom
 Formula: =AND(A1>=TODAY(), WEEKDAY(A1,2)<=5)
-(Future dates, Monday-Friday only)
+(Today or later, Monday-Friday only)
 ```
 
 **Example 4: Within 30 Days**
@@ -243,6 +252,7 @@ Allow: Text length
 Data: equal to
 Length: 5
 ```
+Format the cells as Text first; otherwise 02134 is stored as 2134 and fails.
 
 **Example 3: Range**
 ```
@@ -250,15 +260,16 @@ Allow: Text length
 Data: between
 Minimum: 8
 Maximum: 20
-(Password requirements)
+(For example, a reference code. Do not keep passwords in a workbook)
 ```
 
 **Example 4: SSN Format with Custom**
 ```
 Allow: Custom
-Formula: =AND(LEN(A1)=11, ISNUMBER(--SUBSTITUTE(A1,"-","")))
+Formula: =AND(LEN(A1)=11, MID(A1,4,1)="-", MID(A1,7,1)="-", LEN(SUBSTITUTE(A1,"-",""))=9, ISNUMBER(--SUBSTITUTE(A1,"-","")))
 (Format: 123-45-6789)
 ```
+**Privacy:** collect a full SSN only when you must, and protect any file that holds one (encryption with a strong password, limited access). Tax professionals: see [IRS Publication 4557](https://www.irs.gov/pub/irs-pdf/p4557.pdf).
 
 ---
 
@@ -277,7 +288,8 @@ Formula: =COUNTIF($A$1:$A$100, A1)=1
 **Example 2: Email Validation**
 ```
 Allow: Custom
-Formula: =AND(LEN(A1)>0, ISNUMBER(FIND("@",A1)), ISNUMBER(FIND(".",A1)))
+Formula: =AND(ISNUMBER(FIND("@",A1)), ISNUMBER(FIND(".",A1,FIND("@",A1))))
+(Rough format check only)
 ```
 
 **Example 3: Uppercase Only**
@@ -303,7 +315,9 @@ Formula: =A1>B1
 ```
 Allow: Custom
 Formula: =LEN(A1)>0
+Uncheck "Ignore blank"
 ```
+This cannot force an entry: Excel does not run the rule when a cell is skipped or cleared with Delete. To catch missing values, add a check cell such as `=IF(COUNTBLANK(A2:D2)>0,"Incomplete","OK")` or a conditional format.
 
 **Example 7: Numeric Text (Phone Numbers)**
 ```
@@ -327,7 +341,7 @@ Formula: =OR(WEEKDAY(A1)=1, WEEKDAY(A1)=7)
 
 ### Configure Input Message
 
-**Settings Tab:**
+**Input Message Tab:**
 ```
 ☑ Show input message when cell is selected
 Title: Enter Product Name
@@ -427,24 +441,26 @@ Message: Recommended range is 10-50. You can enter other values if needed.
 
 **Setup:**
 ```
-Categories in A1: Fruit, Vegetable, Dairy
 Named Ranges:
   Fruit = {Apple, Orange, Banana}
   Vegetable = {Carrot, Broccoli, Spinach}
   Dairy = {Milk, Cheese, Yogurt}
 
-Cell A2: List = Categories
-Cell B2: =INDIRECT(A2)
+Cell A2: List = Fruit,Vegetable,Dairy
+Cell B2: Allow List, Source =INDIRECT(A2)
 ```
 
 **How it works:**
 1. Select category in A2
 2. B2 dropdown shows only items for that category
+3. If A2 is changed later, the old value stays in B2. Clear it, or flag mismatches with a check formula
+
+Range names cannot contain spaces. For a category such as "New York", name the range `New_York` and use `=INDIRECT(SUBSTITUTE(A2," ","_"))`.
 
 **Example: State → City**
 ```
 State list in A2
-City list in B2: =INDIRECT(A2)
+City list in B2: Source =INDIRECT(A2)
 Named ranges: Texas={Houston,Dallas}, California={LA,SF}
 ```
 
@@ -476,7 +492,7 @@ City: Depends on State
 **Method 1: Excel Table**
 ```
 Create Table (Ctrl+T)
-Data Validation → Source: =Table1[Column]
+Data Validation → Source: =INDIRECT("Table1[Column]"), or a name that refers to the column
 Add/remove rows → dropdown updates
 ```
 
@@ -487,12 +503,12 @@ Named Range:
 Data Validation → Source: =DynamicList
 ```
 
-**Method 3: Dynamic Array (365)**
+**Method 3: Dynamic Array (Excel 2021+ / 365)**
 ```
-Named Range:
-=FILTER(Products, Products<>"")
-Source: =ProductList
+In a helper cell, e.g. H2:  =SORT(UNIQUE(FILTER(Products, Products<>"")))
+Data Validation → Source:   =$H$2#
 ```
+The `#` refers to the whole spilled result. A FILTER formula cannot be used directly as the Source, or through a name that holds the formula.
 
 ---
 
@@ -506,8 +522,8 @@ In-cell dropdown → Type to filter
 ```
 
 **Older Excel:**
-- Use combo box (ActiveX control)
-- Or create custom macro
+- Use a **Form Control** combo box (Developer → Insert → Form Controls)
+- Avoid ActiveX controls: they are [disabled by default](https://support.microsoft.com/en-us/office/vba/activex-controls-are-disabled-by-default-in-microsoft-365-and-office-2024) in Microsoft 365 and Office 2024
 
 ---
 
@@ -525,8 +541,9 @@ Formula: =COUNTIF($A$1:$A$100, A1)=1
 ```
 Allow: Custom
 Formula: =COUNTIF($A$1:A1, A1)=1
-(Allows first instance only)
+(Checks only the rows above, so editing an earlier row can still create a duplicate. Method 1 is safer)
 ```
+COUNTIF compares only the first 15 digits of number-like values, so it is not reliable for 16-digit card or account numbers.
 
 **Error Message:**
 ```
@@ -593,6 +610,7 @@ Allow: Custom
 Formula: =AND(LEN(A2)=6, ISNUMBER(--A2))
 Message: Enter 6-digit employee ID
 ```
+Format the cells as Text if IDs can start with 0.
 
 **Department:**
 ```
@@ -622,7 +640,7 @@ Maximum: 200000
 **Product Code:**
 ```
 Allow: List
-Source: =Products[Code]
+Source: =INDIRECT("Products[Code]")
 (From Table)
 ```
 
@@ -636,10 +654,12 @@ Minimum: 0
 **Reorder Level:**
 ```
 Allow: Custom
-Formula: =B2<C2
-(Quantity < Reorder Point)
-Message: Warning: Below reorder level!
+Applied to: Quantity in B2 (C2 = reorder point)
+Formula: =B2>=C2
+Alert style: Warning
+Message: Quantity is below the reorder point. Continue?
 ```
+The formula describes what is **allowed**; the alert appears when it is FALSE. Because stock usually changes by formula or import, a conditional format (`=B2<C2`) is the better alert.
 
 ---
 
@@ -662,7 +682,7 @@ Maximum: 5
 **Email:**
 ```
 Allow: Custom
-Formula: =AND(ISNUMBER(FIND("@",A2)), ISNUMBER(FIND(".",A2)))
+Formula: =AND(ISNUMBER(FIND("@",A2)), ISNUMBER(FIND(".",A2,FIND("@",A2))))
 ```
 
 ---
@@ -724,7 +744,7 @@ Source: Low,Medium,High,Critical
 - ✅ Restrict to valid options
 - ✅ Use formulas for complex rules
 - ✅ Prevent duplicates where needed
-- ✅ Require critical fields
+- ✅ Flag missing critical fields with a check formula
 
 **Maintain Flexibility:**
 - ⚠️ Don't over-restrict
@@ -770,14 +790,16 @@ Check: Absolute references where needed ($)
 **INDIRECT Not Working:**
 ```
 Check: Named range exists
-Check: Spelling matches exactly
+Check: Spelling matches (case does not matter)
 Check: Named range has no spaces
 ```
 
-**Can't Paste into Validated Cells:**
+**Pasted Values Got Past the Rule:**
 ```
-Solution: Temporarily remove validation
-Or: Use Paste Special → Values
+Cause: Validation does not check pasted data, and a normal paste also
+       overwrites the rule with that of the copied cell
+Keep the rule: Paste Special → Values
+Then test the data: Data → Data Validation → Circle Invalid Data
 ```
 
 ---
@@ -791,9 +813,9 @@ Or: Use Paste Special → Values
 | Decimal | Numbers with decimals | Price, Percentage |
 | Date | Date ranges | Due dates |
 | Time | Time ranges | Business hours |
-| Text Length | Character limits | Passwords, Codes |
+| Text Length | Character limits | ZIP codes, IDs |
 | Custom | Complex rules | No duplicates, Email |
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

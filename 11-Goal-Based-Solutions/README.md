@@ -1,6 +1,8 @@
 # 🎯 Goal-Based Solutions Library
 
-> **Find solutions by what you want to achieve - 50+ common Excel goals with step-by-step instructions**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
+> **Find solutions by what you want to achieve - 36 common Excel goals with step-by-step instructions**
 
 ## 📋 Table of Contents
 
@@ -19,7 +21,7 @@
 
 ### "I want to... look up a value from another table"
 
-**Solution: XLOOKUP (Excel 365) or VLOOKUP**
+**Solution: XLOOKUP (Excel 2021+ / 365) or VLOOKUP**
 
 **Scenario:** Find price for a product code
 
@@ -48,7 +50,7 @@
 
 **Scenario:** Find price for specific product in specific region
 
-**Method 1 - XLOOKUP (Excel 365):**
+**Method 1 - XLOOKUP (Excel 2021+ / 365):**
 ```excel
 =XLOOKUP(1, (Products=A2)*(Regions=B2), Prices)
 ```
@@ -67,7 +69,7 @@
 
 ### "I want to... look up and return multiple values"
 
-**Solution: FILTER (Excel 365)**
+**Solution: FILTER (Excel 2021+ / 365)**
 
 **Scenario:** Get all sales for a specific salesperson
 
@@ -86,7 +88,7 @@ Use Advanced Filter or Power Query
 
 **Solution: XLOOKUP with reverse search or INDEX/MATCH**
 
-**XLOOKUP (Excel 365):**
+**XLOOKUP (Excel 2021+ / 365):**
 ```excel
 =XLOOKUP(A2, LookupRange, ReturnRange, , 0, -1)
 ```
@@ -96,6 +98,7 @@ The `-1` at end searches from bottom up
 ```excel
 =INDEX(ReturnRange, MATCH(2, 1/(LookupRange=A2), 1))
 ```
+*Ctrl+Shift+Enter before Excel 2021*
 
 ---
 
@@ -105,7 +108,7 @@ The `-1` at end searches from bottom up
 
 **Solution: UNIQUE function or Remove Duplicates feature**
 
-**UNIQUE Function (Excel 365):**
+**UNIQUE Function (Excel 2021+ / 365):**
 ```excel
 =UNIQUE(A2:A100)
 ```
@@ -115,15 +118,17 @@ The `-1` at end searches from bottom up
 =SORT(UNIQUE(A2:A100))
 ```
 
-**Manual Method:**
+**Manual Method** (deletes rows, so work on a copy; compare row counts and totals before and after)**:**
 1. Select data range
 2. **Data** tab → **Remove Duplicates**
 3. Choose columns to check
 4. Click OK
 
+Two rows that look the same may both be real, such as two equal payments on one day. Review them before deleting.
+
 **Count unique values:**
 ```excel
-=COUNTA(UNIQUE(A2:A100))
+=ROWS(UNIQUE(FILTER(A2:A100, A2:A100<>"")))   // Ignores blanks
 ```
 
 ---
@@ -132,7 +137,7 @@ The `-1` at end searches from bottom up
 
 **Solution: Text to Columns or TEXTSPLIT**
 
-**TEXTSPLIT (Excel 365):**
+**TEXTSPLIT (Excel 2024+ / 365):**
 ```excel
 =TEXTSPLIT(A2, ",")          // Split by comma
 =TEXTSPLIT(A2, " ")          // Split by space
@@ -144,6 +149,8 @@ The `-1` at end searches from bottom up
 3. Choose **Delimited** or **Fixed Width**
 4. Select delimiter (comma, space, tab, etc.)
 5. Click **Finish**
+
+The results overwrite the columns to the right. Insert empty columns first, and set ID or ZIP columns to **Text** in step 3 of the wizard to keep leading zeros.
 
 **Extract specific parts:**
 ```excel
@@ -214,7 +221,7 @@ The `-1` at end searches from bottom up
 
 **Fix all caps names:**
 ```excel
-=PROPER(LOWER(A2))                 // Better than just PROPER
+=PROPER(A2)                        // "MARY JONES" → "Mary Jones"; check McDonald, LLC, etc.
 ```
 
 ---
@@ -295,8 +302,8 @@ Format as percentage (Ctrl+Shift+%)
 
 **SUBTOTAL (works with filters):**
 ```excel
-=SUBTOTAL(9, B2:B10)               // 9 = SUM (ignores hidden rows)
-=SUBTOTAL(101, B2:B10)             // 101 = AVERAGE (ignores hidden)
+=SUBTOTAL(9, B2:B10)               // 9 = SUM (skips filtered-out rows, counts manually hidden rows)
+=SUBTOTAL(101, B2:B10)             // 101 = AVERAGE (skips both)
 ```
 
 **By Category with SUMIF:**
@@ -330,15 +337,15 @@ Format as percentage (Ctrl+Shift+%)
 =SMALL(A:A, 5)                     // 5th smallest
 ```
 
-**Filter top N (Excel 365):**
+**Filter top N (Excel 2021+ / 365):**
 ```excel
 =FILTER(Names, Sales>=LARGE(Sales, 10))
 ```
 
 **Sort and take top N:**
 ```excel
-=SORT(A2:B100, 2, -1)              // Sort by column 2, descending
-// Then manually select top N rows
+=TAKE(SORT(A2:B100, 2, -1), 5)     // Top 5 rows (Excel 2024+ / 365)
+=SORT(A2:B100, 2, -1)              // Excel 2021: sort, then read the top N rows
 ```
 
 ---
@@ -457,8 +464,10 @@ Format as percentage (Ctrl+Shift+%)
 ```excel
 =DATEDIF(A2, TODAY(), "Y")         // Age in years
 =DATEDIF(A2, TODAY(), "YM")        // Months beyond years
-=DATEDIF(A2, TODAY(), "MD")        // Days beyond months
+=DATEDIF(A2, TODAY(), "MD")        // Days beyond months: avoid, see note
 ```
+
+**Note:** Microsoft [does not recommend "MD"](https://support.microsoft.com/en-us/excel/functions/datedif-function): it can return a negative number, zero, or an inaccurate result.
 
 **Age in years and months:**
 ```excel
@@ -467,7 +476,7 @@ Format as percentage (Ctrl+Shift+%)
 
 **Simple calculation:**
 ```excel
-=INT((TODAY()-A2)/365.25)
+=INT((TODAY()-A2)/365.25)          // Approximate; can be off by 1 on or near a birthday
 ```
 
 ---
@@ -478,8 +487,8 @@ Format as percentage (Ctrl+Shift+%)
 
 ```excel
 =B2-A2                             // Days between
-=NETWORKDAYS(A2, B2)               // Business days only
-=NETWORKDAYS.INTL(A2, B2, 1)       // Custom weekends
+=NETWORKDAYS(A2, B2)               // Business days, counting both start and end date
+=NETWORKDAYS.INTL(A2, B2, 7)       // Custom weekend (7 = Friday-Saturday)
 ```
 
 **Weeks between:**
@@ -512,7 +521,8 @@ Format as percentage (Ctrl+Shift+%)
 
 **Add years:**
 ```excel
-=DATE(YEAR(A2)+1, MONTH(A2), DAY(A2))
+=EDATE(A2, 12)                     // Feb 29 → Feb 28
+=DATE(YEAR(A2)+1, MONTH(A2), DAY(A2))  // Feb 29 → Mar 1
 ```
 
 **Add business days:**
@@ -592,7 +602,7 @@ Format as percentage (Ctrl+Shift+%)
 
 **Count unique values:**
 ```excel
-=SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))
+=SUMPRODUCT((A2:A100<>"")/COUNTIF(A2:A100, A2:A100&""))   // Ignores blanks
 ```
 
 ---
@@ -673,11 +683,11 @@ Format as percentage (Ctrl+Shift+%)
 4. Source: Type items separated by commas OR select range
 5. Click OK
 
-**Dynamic dropdown from range:**
+**Dropdown from a fixed range:**
 - Source: `=$A$1:$A$10`
 
 **Dynamic dropdown from table:**
-- Source: `=TableName[ColumnName]`
+- Source: `=INDIRECT("TableName[ColumnName]")`. The Source box rejects a table reference without INDIRECT (or a defined name)
 
 ---
 
@@ -691,11 +701,13 @@ Format as percentage (Ctrl+Shift+%)
 4. Formula: `=COUNTIF($A$1:$A$100, A1)=1`
 5. Error message: "Duplicate entry not allowed"
 
+Validation checks typed entries only; pasted duplicates get through. Use **Circle Invalid Data** or a duplicate-highlighting rule to find them.
+
 ---
 
 ### "I want to... sort data dynamically"
 
-**Solution: SORT function (Excel 365)**
+**Solution: SORT function (Excel 2021+ / 365)**
 
 ```excel
 =SORT(A2:C100, 1, 1)               // Sort by column 1, ascending
@@ -738,7 +750,7 @@ Format as percentage (Ctrl+Shift+%)
 
 **With background:**
 ```excel
-=REPT("█", A2/10) & REPT("░", 10-A2/10)
+=REPT("█", ROUND(A2/10,0)) & REPT("░", 10-ROUND(A2/10,0))   // A2 from 0 to 100
 ```
 
 ---
@@ -779,4 +791,4 @@ Format as percentage (Ctrl+Shift+%)
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

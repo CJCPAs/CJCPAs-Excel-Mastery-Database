@@ -1,5 +1,7 @@
 # VBA Macros for Public Accounting
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../README.md#important-disclaimer).*
+
 ## There's a VBA for That!
 
 > **Ready-to-copy-paste VBA code for accountants, auditors, and finance professionals**
@@ -17,7 +19,17 @@
 | [**Workpapers**](./workpapers/) | Create PBC lists, index workpapers, add tickmarks, sign-offs |
 | [**Reporting**](./reporting/) | Generate reports, export to PDF, email automation |
 | [**Audit Procedures**](./audit-procedures/) | Sample selection, confirmations, testing procedures |
+| [**Financial Statement Auditing**](./financial-statement-auditing/) | Macros by balance sheet and income statement area |
 | [**Formatting & Utilities**](./formatting-utilities/) | Format cells, protect sheets, navigation, utilities |
+
+---
+
+## Before You Run Any Macro
+
+- **Work on a copy.** Changes made by a macro usually **cannot be undone** with Ctrl+Z, and running one clears the existing undo history.
+- **Read the code first**, including its column assumptions, and test it on a small file with a known answer.
+- **Tie out the result** to an independent total and row count. You remain responsible for the output.
+- These macros are written for **Excel for Windows**. File dialogs, `Scripting.Dictionary` and Outlook automation may not work on Mac, and VBA does not run in Excel for the web.
 
 ---
 
@@ -67,16 +79,26 @@ Save your workbook as **.xlsm** (Excel Macro-Enabled Workbook)
 ### Recommended Setting
 **File → Options → Trust Center → Trust Center Settings → Macro Settings**
 
-Choose: **"Disable all macros with notification"**
+Choose: **"Disable all macros with notification"** (labeled "Disable VBA macros with notification" in current versions)
 
-This prompts you to enable macros when opening files with macros.
+For files you created yourself, this shows a prompt so you can choose whether to enable macros. Never choose "Enable all macros".
+
+### Files From the Internet or Email
+Downloaded files and email attachments are treated differently. Excel **blocks** their macros with a red **Security Risk** bar that has no Enable Content button, whatever notification setting you choose ([Microsoft](https://learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked)).
+
+If, and only if, you know the source and expected the file:
+1. Close the file
+2. In File Explorer, right-click it → **Properties** → **General** tab
+3. Check **Unblock** → **OK**, then reopen
+
+Never do this because a message or the document itself tells you to. Copying code as text from this repository into your own workbook does not trigger the block.
 
 ### Trusted Locations
-Add folders you trust to avoid prompts:
+Files in a trusted location run macros with **no warning at all**, so use one narrow local folder that only you can write to. Never add Downloads, a synced or shared folder, or a whole drive:
 1. **Trust Center → Trusted Locations**
 2. **Add new location...**
 3. Browse to your folder
-4. Check "Subfolders of this location are also trusted"
+4. Leave "Subfolders of this location are also trusted" unchecked unless you need it
 
 ---
 
@@ -123,15 +145,28 @@ End Sub
 ### 4. Screen Updating (Speed)
 ```vba
 Sub FastMacro()
+    Dim oldCalc As XlCalculation
+    oldCalc = Application.Calculation
+
+    On Error GoTo CleanUp
     Application.ScreenUpdating = False
     Application.Calculation = xlCalculationManual
 
     ' Your code here (runs faster)
 
-    Application.Calculation = xlCalculationAutomatic
+CleanUp:
+    ' Runs after success AND after an error, so Excel is never left in manual calculation
+    Application.Calculation = oldCalc
     Application.ScreenUpdating = True
+    If Err.Number <> 0 Then MsgBox "Error: " & Err.Description, vbCritical
 End Sub
 ```
+
+### 5. Start Every Module With Option Explicit
+```vba
+Option Explicit
+```
+It forces every variable to be declared, so a misspelled name is reported instead of being treated as a new, empty variable.
 
 ---
 
@@ -148,6 +183,9 @@ End Sub
 ### Quick Reference: Common Operations
 
 ```vba
+Dim LastRow As Long, LastCol As Long, i As Long
+Dim cell As Range
+
 ' Get last row with data in column A
 LastRow = Cells(Rows.Count, "A").End(xlUp).Row
 
@@ -170,7 +208,7 @@ Range("A1:D10").Copy Destination:=Range("F1")
 ' Clear contents (keep formatting)
 Range("A1:D10").ClearContents
 
-' Delete rows where column A = "Delete"
+' Delete rows where column A = "Delete" (permanent - work on a copy)
 For i = LastRow To 2 Step -1
     If Cells(i, "A").Value = "Delete" Then
         Rows(i).Delete
@@ -211,7 +249,7 @@ Store macros you use across ALL workbooks in PERSONAL.XLSB:
 | Immediate window | **Ctrl+G** |
 | Object browser | **F2** |
 | Find | **Ctrl+F** |
-| Comment lines | Select + type `'` |
+| Comment a block of lines | View → Toolbars → Edit → **Comment Block** (typing `'` over a selection replaces it) |
 
 ---
 
@@ -262,7 +300,7 @@ Add variables to the Watch window to monitor their values during execution.
 
 ## Sample: Your First Macro
 
-Try this simple macro to format a trial balance:
+Try this simple macro to format a trial balance (it formats the **active** sheet):
 
 ```vba
 Sub FormatTrialBalance()
@@ -272,9 +310,6 @@ Sub FormatTrialBalance()
 
     ' Turn off screen updating for speed
     Application.ScreenUpdating = False
-
-    ' Select all data
-    Cells.Select
 
     ' AutoFit columns
     Cells.EntireColumn.AutoFit
@@ -287,6 +322,12 @@ Sub FormatTrialBalance()
     ' Format numbers as accounting
     Dim LastRow As Long
     LastRow = Cells(Rows.Count, "A").End(xlUp).Row
+
+    If LastRow < 2 Then
+        Application.ScreenUpdating = True
+        MsgBox "No data found in column A.", vbExclamation
+        Exit Sub
+    End If
 
     ' Assuming amounts in columns C and D
     Range("C2:D" & LastRow).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"

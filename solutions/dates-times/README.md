@@ -1,6 +1,10 @@
 # Date & Time Calculation Solutions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Work with dates, calculate durations, find business days**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
@@ -69,21 +73,26 @@ Calculate someone's age in years from their birthdate.
 | "M" | Complete months |
 | "D" | Days |
 | "YM" | Months beyond complete years |
-| "MD" | Days beyond complete months |
+| "MD" | Days beyond complete months (**not recommended**, see below) |
 | "YD" | Days beyond complete years |
+
+> Microsoft advises against `"MD"` because it can return a negative number, zero, or a wrong result. See [Microsoft: DATEDIF function](https://support.microsoft.com/en-us/office/datedif-function-25dba1a4-2812-480b-84dd-8b32a451b35c). DATEDIF returns `#NUM!` if the start date is after the end date.
 
 ### Age in Years, Months, Days
 ```excel
-=DATEDIF(A2, TODAY(), "Y") & " years, " &
- DATEDIF(A2, TODAY(), "YM") & " months, " &
- DATEDIF(A2, TODAY(), "MD") & " days"
+=DATEDIF(B2, TODAY(), "Y") & " years, " &
+ DATEDIF(B2, TODAY(), "YM") & " months, " &
+ (TODAY() - EDATE(B2, DATEDIF(B2, TODAY(), "M"))) & " days"
 ```
-**Result:** "35 years, 8 months, 29 days"
+**Result (format):** "41 years, 9 months, 14 days" (John's birthdate of 3/15/1985, as of 12/29/2026)
+
+The last line counts days from the most recent monthly anniversary, which avoids `"MD"`.
 
 ### Alternative (Without DATEDIF)
 ```excel
-=INT((TODAY()-A2)/365.25)
+=YEAR(TODAY()) - YEAR(B2) - (DATE(YEAR(TODAY()), MONTH(B2), DAY(B2)) > TODAY())
 ```
+Avoid `=INT((TODAY()-B2)/365.25)`. It can be off by a year on or near the birthday, which matters for age-based tax and benefit rules.
 
 ---
 
@@ -107,7 +116,9 @@ Calculate working days between two dates (excluding weekends).
 
 **Formula:** `=NETWORKDAYS(A2, B2)`
 
-**Result:** `23` (business days in January 2024)
+**Result:** `23` (weekdays in January 2024). Federal holidays are **not** removed unless you list them. With January 1 and January 15 (Martin Luther King Jr. Day) in the holiday range, the result is `21`.
+
+Both the start and end dates are counted.
 
 ### With Holidays
 ```excel
@@ -148,7 +159,7 @@ Calculate a date N business days from a start date.
 
 **Formula:** `=WORKDAY(A2, B2)`
 
-**Result:** `1/29/2024` (10 business days after Jan 15)
+**Result:** `1/29/2024` (10 weekdays after Jan 15, with no holidays listed). The start date is not counted.
 
 ### With Custom Weekends
 ```excel
@@ -219,7 +230,7 @@ Add or subtract a specific number of months from a date.
 | `=EDATE(A2, -2)` | 11/30/2023 |
 
 ### Note About Month Ends
-If the start date is the last day of a month and the result month has fewer days, EDATE returns the last day of the result month.
+If the result month has no such day, EDATE returns the last day of that month (1/31 plus one month is 2/29 in 2024). It does not track month-ends: `EDATE` of 2/29/2024 plus one month is 3/29, not 3/31. For month-end schedules, use `EOMONTH`.
 
 ---
 
@@ -248,7 +259,7 @@ If the start date is the last day of a month and the result month has fewer days
 
 ### Quarter of Year
 ```excel
-=ROUNDUP(MONTH(A2)/3, 0)                   // Returns 1, 2, 3, or 4
+=ROUNDUP(MONTH(A2)/3, 0)                   // Returns calendar quarter 1, 2, 3, or 4
 ="Q" & ROUNDUP(MONTH(A2)/3, 0)             // Returns "Q1", "Q2", etc.
 ```
 
@@ -294,6 +305,7 @@ Format result as time (h:mm) or as number × 24 for decimal hours.
 ### Sum Hours Over 24
 If you're adding hours that total more than 24:
 1. Format cells as `[h]:mm` (square brackets allow hours > 24)
+2. To multiply hours by a pay rate, convert first: `=SUM(C2:C6)*24*Rate`. Without the 24, pay is understated by a factor of 24
 
 ---
 
@@ -330,7 +342,7 @@ If you're adding hours that total more than 24:
 ### Months Between Dates
 ```excel
 =DATEDIF(A2, B2, "M")          // Complete months
-=(YEAR(B2)-YEAR(A2))*12 + MONTH(B2)-MONTH(A2)   // Alternative
+=(YEAR(B2)-YEAR(A2))*12 + MONTH(B2)-MONTH(A2)   // Calendar months apart (ignores the day)
 ```
 
 ### Years Between Dates
@@ -355,8 +367,9 @@ If you're adding hours that total more than 24:
 
 ### Same Day Last Year
 ```excel
-=DATE(YEAR(A2)-1, MONTH(A2), DAY(A2))
+=EDATE(A2, -12)
 ```
+For February 29 this gives February 28. `=DATE(YEAR(A2)-1, MONTH(A2), DAY(A2))` gives March 1 instead.
 
 ### Days Until Event
 ```excel
@@ -367,6 +380,9 @@ If you're adding hours that total more than 24:
 ```excel
 =InvoiceDate + 30
 ```
+
+### Tax and Filing Deadlines
+Do not rely on a date formula alone for a statutory deadline. Weekend, holiday, and disaster-relief rules can move it. Confirm the date with the tax authority.
 
 ---
 

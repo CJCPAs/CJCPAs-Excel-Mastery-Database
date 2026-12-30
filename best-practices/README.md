@@ -1,5 +1,7 @@
 # Excel Best Practices
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Write better formulas, organize better workbooks, and work more efficiently**
 
 ---
@@ -59,7 +61,7 @@ Convert your data to an Excel Table for automatic benefits:
 ### 4. Use Absolute References Correctly
 | Reference | When It Changes | Use Case |
 |-----------|----------------|----------|
-| A1 | Both row and column | Rarely needed |
+| A1 | Both row and column | Everyday formulas you copy down or across |
 | $A1 | Only row | Lookup range columns |
 | A$1 | Only column | Lookup range rows |
 | $A$1 | Never | Constants, lookup tables |
@@ -74,7 +76,7 @@ Convert your data to an Excel Table for automatic benefits:
 =IF(AND(VLOOKUP(A2,Data,3,0)>100,MONTH(B2)=12),VLOOKUP(A2,Data,4,0)*1.1,VLOOKUP(A2,Data,4,0))
 ```
 
-**Use LET (Excel 365):**
+**Use LET (Excel 2021+ / 365):**
 ```excel
 =LET(
     quantity, VLOOKUP(A2, Data, 3, 0),
@@ -103,7 +105,7 @@ Convert your data to an Excel Table for automatic benefits:
 ### 7. Comment Your Complex Formulas
 Add a note explaining what the formula does:
 1. Right-click the cell
-2. Insert Comment (or New Note in newer Excel)
+2. New Note (Shift+F2; called Insert Comment in Excel 2019 and earlier). In Microsoft 365, New Comment (Ctrl+Shift+F2) starts a discussion thread instead
 3. Explain the logic
 
 Or use a cell above/beside for documentation.
@@ -156,13 +158,15 @@ Create a "README" or "Instructions" sheet containing:
 |------------|-------------|-------------|
 | Lock cells | Prevent editing | Formulas, headers |
 | Hide formulas | Formula bar shows nothing | Sensitive calculations |
-| Protect sheet | Lock structure | Prevent accidental changes |
+| Protect sheet | Applies the "Locked" and "Hidden" cell settings | Prevent accidental changes |
 | Protect workbook | Lock sheet order | Prevent sheet deletion |
 
 **How to protect cells:**
 1. Select cells to ALLOW editing
 2. Format Cells → Protection → Uncheck "Locked"
 3. Review → Protect Sheet
+
+**Locking and hiding do nothing until the sheet is protected.** Sheet and workbook protection stop accidents, not determined people. For confidential data use File → Info → Protect Workbook → Encrypt with Password, and store the password safely: Microsoft cannot recover it.
 
 ---
 
@@ -173,7 +177,7 @@ These recalculate every time ANYTHING changes:
 
 | Volatile | Alternative |
 |----------|-------------|
-| NOW() | TODAY() (less volatile) |
+| NOW(), TODAY() | Type the date once (Ctrl+;) in one cell and refer to it, when it does not need to move |
 | OFFSET() | INDEX() |
 | INDIRECT() | Direct references or Tables |
 | RAND() | Use once, paste as values |
@@ -184,9 +188,9 @@ These recalculate every time ANYTHING changes:
 | Slow | Fast | Notes |
 |------|------|-------|
 | SUMPRODUCT for simple sums | SUMIFS | SUMIFS optimized for criteria |
-| VLOOKUP with entire columns | XLOOKUP or limited ranges | XLOOKUP stops at first match |
+| The same lookup repeated for many columns | One MATCH helper column plus INDEX | Searches once instead of once per column |
 | Array formulas everywhere | Dynamic arrays | Modern Excel handles better |
-| Nested IFs | IFS or SWITCH | Cleaner and can be faster |
+| Nested IFs | IFS or SWITCH | Easier to read and check; speed is similar |
 
 ---
 
@@ -202,6 +206,8 @@ For large workbooks during data entry:
 1. Formulas → Calculation Options → Manual
 2. Press F9 when you want to calculate
 3. Remember to turn back to Automatic!
+
+Manual mode affects every open workbook, and numbers on screen may be stale until you press F9. Recalculate before you print, send or rely on anything.
 
 ---
 
@@ -264,7 +270,8 @@ Merged cells break:
 `Budget_2024-01-15.xlsx` instead of `Budget_v2.xlsx`
 
 ### 2. Track Changes
-- Use built-in Track Changes (Review tab)
+- Microsoft 365: Review → Show Changes (files stored in OneDrive or SharePoint)
+- Older versions: legacy Track Changes / shared workbook, now hidden from the ribbon by default
 - Or keep a changelog sheet
 
 ### 3. Save Regularly

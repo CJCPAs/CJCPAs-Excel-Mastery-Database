@@ -1,5 +1,7 @@
 # AVERAGE
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Calculates the arithmetic mean of a group of numbers - adds them all up and divides by how many there are.
 
@@ -95,9 +97,9 @@ A single number representing the arithmetic mean of all values provided.
 
 **Formula:** `=SUMPRODUCT(B2:B4, C2:C4)/SUM(C2:C4)`
 
-**Result:** `86.1`
+**Result:** `86.4`
 
-**Explanation:** (85×0.20 + 78×0.30 + 92×0.50) ÷ (0.20 + 0.30 + 0.50) = 86.1
+**Explanation:** (85×0.20 + 78×0.30 + 92×0.50) ÷ (0.20 + 0.30 + 0.50) = 86.4
 
 ## Common Errors
 
@@ -106,7 +108,7 @@ A single number representing the arithmetic mean of all values provided.
 | #DIV/0! | Range contains no numbers (only text or empty cells) | Ensure at least one numeric value exists |
 | Wrong average | Zeros included when they shouldn't be | Use AVERAGEIF to exclude zeros |
 | Result seems high/low | Numbers stored as text aren't counted | Convert text to numbers (Data > Text to Columns) |
-| #VALUE! | Range includes an error value | Use AGGREGATE(1,6,range) to average ignoring errors |
+| Same error as a source cell (#N/A, #DIV/0!, ...) | Range includes an error value | Use AGGREGATE(1,6,range) to average ignoring errors |
 
 ## Pro Tips
 
@@ -120,14 +122,14 @@ A single number representing the arithmetic mean of all values provided.
 
 | Function | When to Use Instead |
 |----------|-------------------|
-| [AVERAGEIF](../statistical/AVERAGEIF.md) | When you need to average only values meeting a condition |
-| [AVERAGEIFS](../statistical/AVERAGEIFS.md) | When you need multiple conditions |
-| [MEDIAN](../statistical/MEDIAN.md) | When you want the middle value (better for outliers) |
-| [AVERAGEA](../statistical/AVERAGEA.md) | When you want text treated as 0 and TRUE/FALSE counted |
-| [TRIMMEAN](../statistical/TRIMMEAN.md) | When you want to exclude extreme values from the average |
+| [AVERAGEIF](../../01-Functions/Statistical/README.md#averageif) | When you need to average only values meeting a condition |
+| [AVERAGEIFS](../../01-Functions/Statistical/README.md#averageifs) | When you need multiple conditions |
+| [MEDIAN](../../01-Functions/Statistical/README.md#median) | When you want the middle value (better for outliers) |
+| AVERAGEA | When you want text treated as 0 and TRUE/FALSE counted |
+| TRIMMEAN | When you want to exclude extreme values from the average |
 
 ## Version Notes
-- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 365
+- **Available in:** Excel 2003, 2007, 2010, 2013, 2016, 2019, 2021, 2024, 365
 - **Google Sheets:** ✅ Fully compatible
 - **LibreOffice Calc:** ✅ Fully compatible
 

@@ -1,6 +1,8 @@
 # Cash & Cash Equivalents Audit VBA
 
-> **Audit Cash Like a Pro** - Complete VBA procedures for auditing cash accounts per GAAS/GAAP
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
+> **Cash Audit Helpers** - VBA starting points for cash audit procedures under GAAS/GAAP
 
 ---
 
@@ -30,6 +32,8 @@ General ledger detail for cash accounts
 | F | `Debit` | 50000 |
 | G | `Credit` | 0 |
 | H | `Source` | AR |
+
+**Include the opening balance.** The macro computes the GL balance as debits less credits through period end, so `GL_Detail` needs an opening-balance line per account (or all activity since inception). Post-period entries may stay in the sheet for the cutoff test; they are excluded from the balance.
 
 ### Input Sheet 2: `Bank_Recs`
 Bank reconciliation detail
@@ -78,10 +82,14 @@ Sub AuditCash_BankReconciliation()
     '   - Flags exceptions and reconciling differences
     '
     ' ASSERTIONS TESTED:
-    '   - Existence (bank balance confirmed)
+    '   - Existence (agrees to Bank_Statements; confirmation is a separate step)
     '   - Valuation (amounts reconcile)
     '   - Completeness (all accounts included)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsBankRec As Worksheet
@@ -110,9 +118,12 @@ Sub AuditCash_BankReconciliation()
     End If
 
     ' Create or clear audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Cash_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Cash_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Cash_Audit"
@@ -127,7 +138,7 @@ Sub AuditCash_BankReconciliation()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(Date, "12/31/yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         .Range("A4").Value = "Materiality: " & Format(MATERIALITY, "$#,##0")
@@ -181,14 +192,25 @@ Sub AuditCash_BankReconciliation()
             acctNum = wsBankRec.Cells(i, 1).Value
 
             ' Get GL balance for this account
-            glBalance = GetGLBalance(wsGL, acctNum)
+            glBalance = GetGLBalance(wsGL, acctNum, yearEnd)
 
             ' Get bank rec data
             bankRecBalance = wsBankRec.Cells(i, 5).Value  ' Book balance from rec
-            bankStmtBalance = wsBankRec.Cells(i, 4).Value ' Bank statement balance
+            bankStmtBalance = wsBankRec.Cells(i, 4).Value ' Bank balance shown on the client's rec
             dit = wsBankRec.Cells(i, 6).Value             ' Deposits in transit
             oc = wsBankRec.Cells(i, 7).Value              ' Outstanding checks
             otherRecon = wsBankRec.Cells(i, 8).Value      ' Other reconciling
+
+            ' Prefer the independent balance on Bank_Statements over the client's own figure
+            If Not wsBankStmt Is Nothing Then
+                Dim s As Long
+                For s = 2 To wsBankStmt.Cells(wsBankStmt.Rows.Count, "A").End(xlUp).Row
+                    If CStr(wsBankStmt.Cells(s, 1).Value) = acctNum Then
+                        bankStmtBalance = wsBankStmt.Cells(s, 3).Value
+                        Exit For
+                    End If
+                Next s
+            End If
 
             ' Calculate what reconciled balance should be
             reconCalc = bankStmtBalance + dit - oc + otherRecon
@@ -211,7 +233,7 @@ Sub AuditCash_BankReconciliation()
             If Abs(diff) < RECON_TOLERANCE And Abs(reconCalc - bankRecBalance) < RECON_TOLERANCE Then
                 .Cells(auditRow, 10).Value = "PASS"
                 .Cells(auditRow, 10).Interior.Color = RGB(198, 239, 206)
-            ElseIf Abs(diff) < TRIVIAL Then
+            ElseIf Abs(diff) < TRIVIAL And Abs(reconCalc - bankRecBalance) < TRIVIAL Then
                 .Cells(auditRow, 10).Value = "TRIVIAL DIFF"
                 .Cells(auditRow, 10).Interior.Color = RGB(255, 235, 156)
             Else
@@ -255,8 +277,6 @@ Sub AuditCash_BankReconciliation()
         cutoffStart = auditRow
 
         ' Test transactions within 5 days of year-end
-        Dim yearEnd As Date
-        yearEnd = DateSerial(Year(Date), 12, 31)
 
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
@@ -376,7 +396,7 @@ Sub AuditCash_BankReconciliation()
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Total GL Cash Balance:"
-        .Cells(auditRow, 2).Value = GetTotalCashBalance(wsGL)
+        .Cells(auditRow, 2).Value = GetTotalCashBalance(wsGL, yearEnd)
         .Cells(auditRow, 2).NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
         auditRow = auditRow + 1
 
@@ -414,8 +434,19 @@ Sub AuditCash_BankReconciliation()
 
 End Sub
 
-' Helper function to get GL balance for specific account
-Private Function GetGLBalance(wsGL As Worksheet, acctNum As String) As Double
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
+
+' Helper function to get GL balance for specific account, through period end
+' GL_Detail must include the opening balance (or all activity since inception)
+Private Function GetGLBalance(wsGL As Worksheet, acctNum As String, periodEnd As Date) As Double
     Dim lastRow As Long
     Dim i As Long
     Dim balance As Double
@@ -424,7 +455,8 @@ Private Function GetGLBalance(wsGL As Worksheet, acctNum As String) As Double
     balance = 0
 
     For i = 2 To lastRow
-        If CStr(wsGL.Cells(i, 3).Value) = acctNum Then
+        If CStr(wsGL.Cells(i, 3).Value) = acctNum And _
+           OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, periodEnd) Then
             balance = balance + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
         End If
     Next i
@@ -432,8 +464,8 @@ Private Function GetGLBalance(wsGL As Worksheet, acctNum As String) As Double
     GetGLBalance = balance
 End Function
 
-' Helper function to get total cash balance
-Private Function GetTotalCashBalance(wsGL As Worksheet) As Double
+' Helper function to get total cash balance through period end
+Private Function GetTotalCashBalance(wsGL As Worksheet, periodEnd As Date) As Double
     Dim lastRow As Long
     Dim i As Long
     Dim balance As Double
@@ -442,7 +474,8 @@ Private Function GetTotalCashBalance(wsGL As Worksheet) As Double
     balance = 0
 
     For i = 2 To lastRow
-        If Left(wsGL.Cells(i, 3).Value, 2) = "10" Then
+        If Left(wsGL.Cells(i, 3).Value, 2) = "10" And _
+           OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, periodEnd) Then
             balance = balance + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
         End If
     Next i
@@ -462,6 +495,10 @@ Sub AuditCash_ConfirmationTracker()
     ' Creates confirmation log and tracks responses
     '================================================
 
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
+
     Dim wsConf As Worksheet
     Dim wsBankRec As Worksheet
     Dim lastRow As Long
@@ -478,9 +515,12 @@ Sub AuditCash_ConfirmationTracker()
     End If
 
     ' Create confirmation tracker
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Cash_Confirmations").Delete
+    Set wsConf = ThisWorkbook.Sheets("Cash_Confirmations")
     On Error GoTo 0
+    If Not wsConf Is Nothing Then Exit Sub
 
     Set wsConf = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsConf.Name = "Cash_Confirmations"
@@ -497,7 +537,7 @@ Sub AuditCash_ConfirmationTracker()
         .Range("D3").Value = "Sent Date"
         .Range("E3").Value = "Response Date"
         .Range("F3").Value = "Confirmed Balance"
-        .Range("G3").Value = "Book Balance"
+        .Range("G3").Value = "Balance per Bank Rec"
         .Range("H3").Value = "Difference"
         .Range("I3").Value = "Status"
         .Range("A3:I3").Font.Bold = True
@@ -510,8 +550,8 @@ Sub AuditCash_ConfirmationTracker()
         For i = 2 To lastRow
             .Cells(confRow, 1).Value = wsBankRec.Cells(i, 2).Value  ' Bank name
             .Cells(confRow, 2).Value = wsBankRec.Cells(i, 1).Value  ' Account
-            .Cells(confRow, 3).Value = "12/31/" & Year(Date)        ' Confirmation date
-            .Cells(confRow, 7).Value = wsBankRec.Cells(i, 5).Value  ' Book balance
+            .Cells(confRow, 3).Value = yearEnd        ' Confirmation date
+            .Cells(confRow, 7).Value = wsBankRec.Cells(i, 4).Value  ' Bank-side balance (what the bank can confirm)
             .Cells(confRow, 8).Formula = "=F" & confRow & "-G" & confRow  ' Difference
             .Cells(confRow, 9).Value = "Pending"
             confRow = confRow + 1
@@ -574,9 +614,12 @@ Sub AuditCash_OutstandingChecks()
     End If
 
     ' Create audit results
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("OC_Analysis").Delete
+    Set wsAudit = ThisWorkbook.Sheets("OC_Analysis")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "OC_Analysis"
@@ -635,6 +678,10 @@ Sub AuditCash_OutstandingChecks()
             End If
         Next i
 
+        ' Format the listing first, so the date format does not hit the totals below
+        .Range("D:D").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
+        .Range("B:B").NumberFormat = "mm/dd/yyyy"
+
         ' Summary
         auditRow = auditRow + 2
         .Cells(auditRow, 1).Value = "SUMMARY"
@@ -643,6 +690,7 @@ Sub AuditCash_OutstandingChecks()
 
         .Cells(auditRow, 1).Value = "Total Outstanding Checks:"
         .Cells(auditRow, 2).Formula = "=SUM(D4:D" & (auditRow - 3) & ")"
+        .Range(.Cells(auditRow, 2), .Cells(auditRow + 1, 2)).NumberFormat = "$#,##0.00"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Stale Dated (>180 days):"
@@ -654,12 +702,10 @@ Sub AuditCash_OutstandingChecks()
 
         ' Format
         .Columns("A").ColumnWidth = 12
-        .Columns("B").ColumnWidth = 12
+        .Columns("B").ColumnWidth = 15
         .Columns("C").ColumnWidth = 30
         .Columns("D:E").ColumnWidth = 15
         .Columns("F").ColumnWidth = 20
-        .Range("D:D").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
-        .Range("B:B").NumberFormat = "mm/dd/yyyy"
 
     End With
 
@@ -674,9 +720,9 @@ End Sub
 
 ---
 
----
-
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### Generated `Cash_Audit` Worksheet
 
@@ -699,10 +745,12 @@ When you run `AuditCash_BankReconciliation()`, the macro generates a complete au
 ├──────────┼───────────────────┼────────────┼────────────┼───────────┼────────────┼───────────┼────────────┼───────────┼───────────┤
 │ 1010     │ First National    │ $118,500   │ $118,500   │ $0.00     │ $125,000   │ $8,500    │ $15,000    │ $0.00     │ ✓ PASS    │
 │ 1020     │ Wells Fargo       │ $45,230    │ $45,230    │ $0.00     │ $52,730    │ $2,500    │ $10,000    │ $0.00     │ ✓ PASS    │
-│ 1030     │ Chase Payroll     │ $22,150    │ $22,153    │ ($3.00)   │ $24,650    │ $0        │ $2,500     │ $0.00     │ ⚠ TRIVIAL │
-│ 1040     │ Petty Cash        │ $500       │ $500       │ $0.00     │ N/A        │ N/A       │ N/A        │ $0.00     │ ✓ PASS    │
+│ 1030     │ Chase Payroll     │ $22,150    │ $22,153    │ ($3.00)   │ $24,650    │ $0        │ $2,500     │ ($3.00)   │ ⚠ TRIVIAL │
+│ 1040     │ Petty Cash        │ $500       │ $500       │ $0.00     │ $500       │ $0        │ $0         │ $0.00     │ ✓ PASS    │
 └──────────┴───────────────────┴────────────┴────────────┴───────────┴────────────┴───────────┴────────────┴───────────┴───────────┘
 ```
+*Petty cash: enter the cash-count total as the "bank" balance; the macro needs numbers, not "N/A".*
+
 *Green = Pass | Yellow = Trivial | Red = Exception*
 
 **TEST 2: CASH CUTOFF TESTING**
@@ -757,7 +805,7 @@ When you run `AuditCash_BankReconciliation()`, the macro generates a complete au
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ BANK CONFIRMATION TRACKER                                                                           │
 ├───────────────────┬─────────────┬──────────────┬────────────┬────────────┬────────────┬────────────┤
-│ Bank Name         │ Account #   │ Confirm Date │ Sent Date  │ Resp Date  │ Confirmed  │ Book Bal   │
+│ Bank Name         │ Account #   │ Confirm Date │ Sent Date  │ Resp Date  │ Confirmed  │ Per Rec    │
 ├───────────────────┼─────────────┼──────────────┼────────────┼────────────┼────────────┼────────────┤
 │ First National    │ 1010        │ 12/31/2024   │ 01/05/2025 │ 01/12/2025 │ $125,000   │ $125,000   │
 │ Wells Fargo       │ 1020        │ 12/31/2024   │ 01/05/2025 │            │            │ $52,730    │
@@ -811,7 +859,7 @@ When you run `AuditCash_BankReconciliation()`, the macro generates a complete au
 | Exception | Cause | Resolution |
 |-----------|-------|------------|
 | Reconciliation difference | Timing, errors | Investigate, propose adjustment |
-| Stale-dated checks | Vendor didn't cash | Write off to income |
+| Stale-dated checks | Vendor didn't cash | Contact payee, reissue or reclassify to a liability. Do not simply write off to income: state unclaimed-property (escheat) law may require reporting and remitting the amount |
 | Cutoff error | Wrong period | Propose reclassification |
 | Unreconciled account | Missing bank rec | Request from client |
 

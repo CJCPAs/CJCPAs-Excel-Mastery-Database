@@ -1,5 +1,7 @@
 # Formatting & Utilities VBA Macros
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **There's a VBA for That!** - Format cells, protect sheets, navigate, and general utilities
 
 ---
@@ -10,15 +12,17 @@
 |-------|--------------|
 | [FormatAsAccounting](#format-as-accounting) | Apply accounting number format |
 | [FormatAsPercentage](#format-as-percentage) | Apply percentage format |
-| [FormatHeader](#format-header-row) | Style header row professionally |
-| [AlternatingRows](#alternating-row-colors) | Add zebra striping |
-| [AutoFitAll](#autofit-all-columns) | Auto-size all columns |
+| [FormatHeaderRow](#format-header-row) | Style header row professionally |
+| [AlternatingRowColors](#alternating-row-colors) | Add zebra striping |
+| [AutoFitAllColumns](#autofit-all-columns) | Auto-size all columns |
 | [RemoveGridlines](#remove-gridlines) | Hide gridlines on sheet |
 | [ProtectAllSheets](#protect-all-sheets) | Password protect all sheets |
 | [UnhideAllSheets](#unhide-all-sheets) | Show all hidden sheets |
 | [GoToLastCell](#go-to-last-cell) | Navigate to end of data |
-| [HighlightNegatives](#highlight-negative-values) | Color negative numbers |
-| [CleanWorkbook](#clean-workbook) | Remove empty sheets, fix issues |
+| [HighlightNegativeValues](#highlight-negative-values) | Color negative numbers |
+| [CleanWorkbook](#clean-workbook) | Remove empty sheets, clear unused cells (save a backup first) |
+
+> **Macros cannot be undone with Ctrl+Z.** Save a copy before running anything that deletes, clears or protects.
 
 ---
 
@@ -322,13 +326,15 @@ Sub RemoveGridlinesAllSheets()
     Set currentSheet = ActiveSheet
 
     For Each ws In ThisWorkbook.Worksheets
-        ws.Activate
-        ActiveWindow.DisplayGridlines = False
+        If ws.Visible = xlSheetVisible Then  ' Hidden sheets cannot be activated
+            ws.Activate
+            ActiveWindow.DisplayGridlines = False
+        End If
     Next ws
 
     currentSheet.Activate
 
-    MsgBox "Gridlines removed from all sheets.", vbInformation
+    MsgBox "Gridlines removed from all visible sheets.", vbInformation
 
 End Sub
 ```
@@ -338,6 +344,8 @@ End Sub
 ## Protect All Sheets
 
 Password protect all worksheets.
+
+Sheet protection prevents accidental edits. It is not security: it does not encrypt anything and is easy to remove. For confidential files use File → Info → Protect Workbook → Encrypt with Password. Keep passwords in your firm's password manager; Microsoft cannot recover them.
 
 ```vba
 Sub ProtectAllSheets()
@@ -350,6 +358,12 @@ Sub ProtectAllSheets()
     Dim sheetCount As Long
 
     pwd = InputBox("Enter password (leave blank for no password):", "Protect Sheets")
+    If pwd <> "" Then
+        If InputBox("Re-enter the password to confirm:", "Protect Sheets") <> pwd Then
+            MsgBox "Passwords do not match. Nothing was changed.", vbExclamation
+            Exit Sub
+        End If
+    End If
 
     For Each ws In ThisWorkbook.Worksheets
         ws.Protect Password:=pwd, DrawingObjects:=True, Contents:=True, Scenarios:=True
@@ -391,6 +405,12 @@ Sub ProtectWorkbook()
     Dim pwd As String
 
     pwd = InputBox("Enter password:", "Protect Workbook Structure")
+    If pwd <> "" Then
+        If InputBox("Re-enter the password to confirm:", "Protect Workbook Structure") <> pwd Then
+            MsgBox "Passwords do not match. Nothing was changed.", vbExclamation
+            Exit Sub
+        End If
+    End If
 
     ThisWorkbook.Protect Password:=pwd, Structure:=True, Windows:=False
 
@@ -430,10 +450,16 @@ Sub HideSheet()
     ' Hide Active Sheet
     '================================================
 
-    If ThisWorkbook.Worksheets.Count > 1 Then
+    Dim sh As Object
+    Dim visibleCount As Long
+    For Each sh In ActiveWorkbook.Sheets
+        If sh.Visible = xlSheetVisible Then visibleCount = visibleCount + 1
+    Next sh
+
+    If visibleCount > 1 Then
         ActiveSheet.Visible = xlSheetHidden
     Else
-        MsgBox "Cannot hide the only sheet in workbook.", vbExclamation
+        MsgBox "Cannot hide the only visible sheet.", vbExclamation
     End If
 
 End Sub
@@ -442,6 +468,17 @@ Sub VeryHideSheet()
     '================================================
     ' Very Hide Sheet (only visible via VBA)
     '================================================
+
+    Dim sh As Object
+    Dim visibleCount As Long
+    For Each sh In ActiveWorkbook.Sheets
+        If sh.Visible = xlSheetVisible Then visibleCount = visibleCount + 1
+    Next sh
+
+    If visibleCount < 2 Then
+        MsgBox "Cannot hide the only visible sheet.", vbExclamation
+        Exit Sub
+    End If
 
     ActiveSheet.Visible = xlSheetVeryHidden
     MsgBox "Sheet is now very hidden. Use VBA to unhide.", vbInformation
@@ -488,8 +525,13 @@ Sub GoToLastCell()
     Dim lastRow As Long
     Dim lastCol As Long
 
-    lastRow = Cells.Find(What:="*", After:=Range("A1"), SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
-    lastCol = Cells.Find(What:="*", After:=Range("A1"), SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
+    If Application.WorksheetFunction.CountA(Cells) = 0 Then
+        MsgBox "This sheet is empty.", vbInformation
+        Exit Sub
+    End If
+
+    lastRow = Cells.Find(What:="*", After:=Range("A1"), LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
+    lastCol = Cells.Find(What:="*", After:=Range("A1"), LookIn:=xlFormulas, SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
 
     Cells(lastRow, lastCol).Select
 
@@ -548,7 +590,9 @@ Sub HighlightNegativeValues()
     Dim rng As Range
     Dim cell As Range
 
-    Set rng = Selection
+    ' Limit to the used range so a whole-column selection stays fast
+    Set rng = Intersect(Selection, ActiveSheet.UsedRange)
+    If rng Is Nothing Then Exit Sub
 
     For Each cell In rng
         If IsNumeric(cell.Value) Then
@@ -567,9 +611,10 @@ Sub ConditionalFormatNegatives()
     ' Apply Conditional Formatting for Negatives
     '================================================
 
-    Selection.FormatConditions.Delete
-    Selection.FormatConditions.Add Type:=xlCellValue, Operator:=xlLess, Formula1:="0"
-    Selection.FormatConditions(1).Font.Color = RGB(192, 0, 0)
+    ' Adds a rule and keeps any rules already there
+    With Selection.FormatConditions.Add(Type:=xlCellValue, Operator:=xlLess, Formula1:="0")
+        .Font.Color = RGB(192, 0, 0)
+    End With
 
     MsgBox "Conditional formatting applied for negative values.", vbInformation
 
@@ -580,9 +625,10 @@ Sub HighlightZeros()
     ' Highlight Zero Values
     '================================================
 
-    Selection.FormatConditions.Delete
-    Selection.FormatConditions.Add Type:=xlCellValue, Operator:=xlEqual, Formula1:="0"
-    Selection.FormatConditions(1).Interior.Color = RGB(255, 235, 156)  ' Yellow
+    ' Adds a rule and keeps any rules already there
+    With Selection.FormatConditions.Add(Type:=xlCellValue, Operator:=xlEqual, Formula1:="0")
+        .Interior.Color = RGB(255, 235, 156)  ' Yellow
+    End With
 
 End Sub
 
@@ -591,9 +637,10 @@ Sub HighlightBlanks()
     ' Highlight Blank Cells
     '================================================
 
-    Selection.FormatConditions.Delete
-    Selection.FormatConditions.Add Type:=xlBlanksCondition
-    Selection.FormatConditions(1).Interior.Color = RGB(255, 199, 206)  ' Red
+    ' Adds a rule and keeps any rules already there
+    With Selection.FormatConditions.Add(Type:=xlBlanksCondition)
+        .Interior.Color = RGB(255, 199, 206)  ' Red
+    End With
 
 End Sub
 ```
@@ -608,17 +655,23 @@ Remove issues and optimize workbook.
 Sub CleanWorkbook()
     '================================================
     ' Clean Workbook - Remove Issues
+    ' CANNOT BE UNDONE. Save a backup copy first.
+    ' Clears formats, drop-downs and comments that sit outside the
+    ' data (such as empty input rows prepared for future entries).
+    ' "Empty" sheets that hold charts or shapes are kept. Formulas
+    ' that point at a deleted empty sheet will show #REF!.
     '================================================
 
     Dim ws As Worksheet
     Dim response As VbMsgBoxResult
     Dim cleanedItems As String
+    Dim sheetName As String
 
-    response = MsgBox("This will:" & vbCrLf & _
+    response = MsgBox("This cannot be undone. Save a backup first." & vbCrLf & vbCrLf & _
+                     "This will:" & vbCrLf & _
                      "- Remove empty sheets" & vbCrLf & _
-                     "- Delete unused cells" & vbCrLf & _
-                     "- Clear formatting outside data" & vbCrLf & vbCrLf & _
-                     "Continue?", vbYesNo + vbQuestion, "Clean Workbook")
+                     "- Clear formats, drop-downs and comments outside the data" & vbCrLf & vbCrLf & _
+                     "Continue?", vbYesNo + vbExclamation + vbDefaultButton2, "Clean Workbook")
 
     If response = vbNo Then Exit Sub
 
@@ -627,11 +680,12 @@ Sub CleanWorkbook()
     ' Remove empty sheets
     For Each ws In ThisWorkbook.Worksheets
         If ThisWorkbook.Worksheets.Count > 1 Then
-            If Application.WorksheetFunction.CountA(ws.Cells) = 0 Then
+            If Application.WorksheetFunction.CountA(ws.Cells) = 0 And ws.Shapes.Count = 0 Then
+                sheetName = ws.Name
                 Application.DisplayAlerts = False
                 ws.Delete
                 Application.DisplayAlerts = True
-                cleanedItems = cleanedItems & "Deleted empty sheet" & vbCrLf
+                cleanedItems = cleanedItems & "Deleted empty sheet: " & sheetName & vbCrLf
             End If
         End If
     Next ws
@@ -640,15 +694,20 @@ Sub CleanWorkbook()
     For Each ws In ThisWorkbook.Worksheets
         Dim lastRow As Long, lastCol As Long
 
+        lastRow = 0  ' Reset: a VBA variable keeps its value from the previous sheet
+        lastCol = 0
+
+        ' LookIn:=xlFormulas matters. With xlValues, formulas showing "" are not
+        ' found and would be cleared.
         On Error Resume Next
-        lastRow = ws.Cells.Find(What:="*", After:=ws.Range("A1"), SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
-        lastCol = ws.Cells.Find(What:="*", After:=ws.Range("A1"), SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
+        lastRow = ws.Cells.Find(What:="*", After:=ws.Range("A1"), LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
+        lastCol = ws.Cells.Find(What:="*", After:=ws.Range("A1"), LookIn:=xlFormulas, SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
         On Error GoTo 0
 
         If lastRow > 0 And lastCol > 0 Then
             ' Clear formatting outside used range
             If lastRow < ws.Rows.Count Then
-                ws.Range(ws.Cells(lastRow + 1, 1), ws.Cells(ws.Rows.Count, lastCol)).Clear
+                ws.Range(ws.Cells(lastRow + 1, 1), ws.Cells(ws.Rows.Count, ws.Columns.Count)).Clear
             End If
             If lastCol < ws.Columns.Count Then
                 ws.Range(ws.Cells(1, lastCol + 1), ws.Cells(lastRow, ws.Columns.Count)).Clear
@@ -672,6 +731,12 @@ Sub CompactWorkbook()
     Dim filePath As String
 
     filePath = ThisWorkbook.FullName
+
+    ' FileLen needs a saved file on a normal drive, not a web address
+    If ThisWorkbook.Path = "" Or LCase(Left(filePath, 4)) = "http" Then
+        MsgBox "Save the workbook to a local or network folder first.", vbExclamation
+        Exit Sub
+    End If
 
     originalSize = FileLen(filePath)
 
@@ -726,6 +791,8 @@ End Sub
 Sub MergeCentered()
     '================================================
     ' Merge and Center Selection
+    ' Keeps only the upper-left value. Avoid merging inside data
+    ' tables: it breaks sorting and filtering.
     '================================================
 
     With Selection
@@ -750,10 +817,14 @@ Sub FreezeTopRow()
     ' Freeze Top Row
     '================================================
 
-    ActiveWindow.FreezePanes = False
-    Rows(2).Select
-    ActiveWindow.FreezePanes = True
-    Range("A1").Select
+    With ActiveWindow
+        .FreezePanes = False
+        .ScrollRow = 1       ' Otherwise it freezes whatever row is at the top of the screen
+        .ScrollColumn = 1
+        .SplitColumn = 0
+        .SplitRow = 1
+        .FreezePanes = True
+    End With
 
 End Sub
 
@@ -762,10 +833,14 @@ Sub FreezeFirstColumn()
     ' Freeze First Column
     '================================================
 
-    ActiveWindow.FreezePanes = False
-    Columns("B").Select
-    ActiveWindow.FreezePanes = True
-    Range("A1").Select
+    With ActiveWindow
+        .FreezePanes = False
+        .ScrollRow = 1
+        .ScrollColumn = 1
+        .SplitRow = 0
+        .SplitColumn = 1
+        .FreezePanes = True
+    End With
 
 End Sub
 

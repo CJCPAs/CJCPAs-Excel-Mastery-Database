@@ -1,6 +1,10 @@
 # Data Cleaning & Transformation Solutions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Clean, standardize, and transform your messy data into usable information**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
@@ -13,6 +17,10 @@
 | Numbers stored as text | [VALUE or Paste Special](#convert-text-to-numbers) |
 | Remove duplicates | [UNIQUE or Remove Duplicates](#remove-duplicates) |
 | Clean imported data | [TRIM + CLEAN](#clean-imported-data) |
+
+---
+
+> **Keep the original.** Clean data in a new column or on a copied sheet, and compare row counts and totals before and after. Pasting over the source, Remove Duplicates, and Text to Columns all change data permanently once you save and close.
 
 ---
 
@@ -53,7 +61,7 @@ Data imported from other systems often has extra spaces - leading spaces, traili
 ### Apply to Entire Column
 1. Add formula in helper column
 2. Copy entire column
-3. Paste Values over original column (Ctrl+Shift+V)
+3. Paste Values over original column (Ctrl+Shift+V in Excel 365; in other versions Ctrl+Alt+V, then V, then Enter)
 4. Delete helper column
 
 ---
@@ -90,7 +98,8 @@ Data entry inconsistency: some names are ALL CAPS, some lowercase, some mixed.
 
 ### Limitation - PROPER Doesn't Handle
 - McDonald → Mcdonald (not McDonald)
-- O'Brien → O'brien (not O'Brien)
+- IBM → Ibm, and LLC → Llc
+- it's → It'S (PROPER capitalizes any letter that follows a non-letter, so O'Brien comes out right but contractions do not)
 
 **Fix:** Use SUBSTITUTE for special cases:
 ```excel
@@ -130,11 +139,11 @@ Last Name:  =MID(A2, FIND(" ", A2)+1, 100)
 | Alice Jones | Alice | Jones |
 | Bob Brown Jr | Bob | Brown Jr |
 
-### Excel 365 - Use TEXTSPLIT
+### Excel 2024+ / 365 - Use TEXTSPLIT
 ```excel
 =TEXTSPLIT(A2, " ")
 ```
-This spills first name and last name into separate columns automatically.
+This spills each word into its own column, so "Bob Brown Jr" fills three columns.
 
 ### Alternative: Text to Columns
 1. Select the column
@@ -142,6 +151,8 @@ This spills first name and last name into separate columns automatically.
 3. Choose "Delimited"
 4. Check "Space"
 5. Finish
+
+Insert blank columns to the right first. The results overwrite whatever is there.
 
 ---
 
@@ -187,6 +198,8 @@ You have first name and last name in separate columns and need them combined.
 ### The Challenge
 Numbers imported from other sources are stored as text (green triangle in corner), so formulas don't work correctly.
 
+> **Do not convert identifiers.** EINs, SSNs, ZIP codes, and account or check numbers should stay as text. Converting drops leading zeros, and Excel keeps only 15 significant digits, so longer account numbers are changed for good.
+
 ### Quick Answer
 ```excel
 =VALUE(A2)              // Convert text to number
@@ -208,6 +221,8 @@ Numbers imported from other sources are stored as text (green triangle in corner
 4. Paste Special → Multiply
 5. Delete the 1
 
+Select only the text numbers. Blank cells in the selection become 0.
+
 ### Method 3: Text to Columns
 1. Select the column
 2. Data → Text to Columns
@@ -222,7 +237,7 @@ This forces Excel to re-interpret the values.
 ### The Challenge
 You have a list with duplicate entries and need unique values only.
 
-### Quick Answer - Formula (Excel 365)
+### Quick Answer - Formula (Excel 2021+ / 365)
 ```excel
 =UNIQUE(A2:A100)
 ```
@@ -232,6 +247,8 @@ You have a list with duplicate entries and need unique values only.
 2. Data → Remove Duplicates
 3. Choose columns to check
 4. OK
+
+> **Work on a copy.** Excel keeps the first row of each match and deletes the rest without listing them. In transaction data, two identical-looking rows may both be real. Review first with Conditional Formatting → Duplicate Values, or `=COUNTIFS(...)>1` in a helper column.
 
 ### Full Example
 
@@ -260,12 +277,13 @@ You have a list with duplicate entries and need unique values only.
 
 ### Count Unique Values
 ```excel
-=ROWS(UNIQUE(A2:A100))
+=ROWS(UNIQUE(FILTER(A2:A100, A2:A100<>"")))
 ```
 Or for older Excel:
 ```excel
-=SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))
+=SUMPRODUCT((A2:A100<>"")/COUNTIF(A2:A100, A2:A100&""))
 ```
+Both ignore blank cells.
 
 ---
 
@@ -279,7 +297,7 @@ Data from external sources (web, databases, CSV files) often contains hidden cha
 =TRIM(CLEAN(A2))
 ```
 
-### The Ultimate Data Cleaning Formula
+### Combined Data Cleaning Formula
 ```excel
 =TRIM(CLEAN(SUBSTITUTE(A2, CHAR(160), " ")))
 ```
@@ -287,7 +305,9 @@ Data from external sources (web, databases, CSV files) often contains hidden cha
 ### What Each Function Does
 - **CLEAN:** Removes non-printable characters (codes 0-31)
 - **TRIM:** Removes extra spaces
-- **SUBSTITUTE(A2, CHAR(160), " "):** Replaces non-breaking spaces with regular spaces
+- **SUBSTITUTE(A2, CHAR(160), " "):** Replaces non-breaking spaces with regular spaces. If this has no effect on a Mac, use `UNICHAR(160)`
+
+`CLEAN` deletes line breaks without leaving a space, so "Suite 5" on a second line joins the first line. To keep a space, replace the breaks first: `=TRIM(CLEAN(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2, CHAR(13), " "), CHAR(10), " "), CHAR(160), " ")))`
 
 ### Full Data Cleaning Workflow
 
@@ -301,9 +321,9 @@ Data from external sources (web, databases, CSV files) often contains hidden cha
 =TRIM(CLEAN(SUBSTITUTE(A2, CHAR(160), " ")))
 ```
 
-**Step 3:** Convert to proper format
+**Step 3:** Convert to proper format (names only)
 ```excel
-=PROPER(TRIM(CLEAN(A2)))
+=PROPER(TRIM(CLEAN(SUBSTITUTE(A2, CHAR(160), " "))))
 ```
 
 **Step 4:** Replace original data
@@ -323,6 +343,7 @@ Blank cells cause errors in calculations or lookups.
 =IF(A2="", "No Data", A2)           // Replace blanks with text
 =IF(ISBLANK(A2), 0, A2)             // Replace blanks with 0
 ```
+Use 0 only when blank really means zero. A blank often means "not received" or "not entered," and a 0 changes averages and counts.
 
 ### Count Blank Cells
 ```excel
@@ -333,8 +354,9 @@ Blank cells cause errors in calculations or lookups.
 1. Select range with blanks
 2. Go To Special (Ctrl+G → Special)
 3. Select "Blanks"
-4. Type `=` and the cell above (e.g., `=A2`)
+4. Type `=` and the cell above the active cell (if the active cell is A3, type `=A2`)
 5. Ctrl+Enter to fill all
+6. Copy the column and Paste Values before you sort. Otherwise the formulas pick up the wrong rows
 
 ---
 
@@ -359,18 +381,21 @@ Phone numbers with parentheses, dashes, or spaces need to be cleaned.
 
 **Formula:**
 ```excel
-=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2, "(", ""), ")", ""), "-", ""), " ", "")
+=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2, "(", ""), ")", ""), "-", ""), " ", ""), ".", "")
 ```
 
 **Result:**
 | Original | Cleaned |
 |----------|---------|
 | (555) 123-4567 | 5551234567 |
-| 555.234.5678 | 555.234.5678 |
+| 555.234.5678 | 5552345678 |
 | 555-345-6789 | 5553456789 |
 
 ### Extract Only Numbers (Advanced)
-For complex cases, use Power Query or VBA.
+```excel
+=REGEXREPLACE(A2, "[^0-9]", "")     // Excel 365 only
+```
+In other versions, use Power Query or the digit formula in [Text Manipulation](../text-manipulation/README.md#extract-numbers).
 
 ---
 
@@ -384,6 +409,8 @@ Dates in various formats (text) need to be converted to proper Excel dates.
 =DATEVALUE(A2)          // For text dates like "12/14/2024"
 ```
 
+> **Check the day and month.** `DATEVALUE` reads text using your computer's regional settings. On a US system, `03/04/2024` becomes March 4 even if the source meant 3 April, with no error. Look for days above 12 to work out which format the source uses.
+
 ### Handle Different Formats
 
 **US Format (MM/DD/YYYY):**
@@ -395,6 +422,7 @@ Dates in various formats (text) need to be converted to proper Excel dates.
 ```excel
 =DATE(RIGHT(A2,4), MID(A2,4,2), LEFT(A2,2))
 ```
+This needs two-digit days and months (`05/03/2024`, not `5/3/2024`), stored as text.
 
 **Text format like "December 14, 2024":**
 ```excel

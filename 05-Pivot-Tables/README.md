@@ -1,6 +1,10 @@
 # 🔄 Pivot Tables - Complete Master Guide
 
-> **Master the most powerful data analysis tool in Excel - from basics to advanced techniques**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
+> **PivotTables from basics to advanced techniques**
+
+**Menu note:** in current versions the **Analyze** tab below is labeled **PivotTable Analyze**.
 
 ## 📋 Table of Contents
 
@@ -92,7 +96,7 @@ Columns: Region
 Values: Sum of Sales
 ```
 
-**Result:**
+**Result** (illustrative totals from a longer list; the three rows above are only a sample of the layout)**:**
 |           | North | South | Total |
 |-----------|-------|-------|-------|
 | Apple     | 950   | 200   | 1150  |
@@ -257,13 +261,13 @@ Use: Market share, contribution analysis
 **% of Row Total**
 ```
 Shows each cell as % of its row total
-Use: Product mix by region
+Use (with Product in Rows, Region in Columns): how each product's sales split across regions
 ```
 
 **% of Column Total**
 ```
 Shows each cell as % of its column total
-Use: Regional contribution by product
+Use (same layout): product mix within each region
 ```
 
 **% of Parent Total**
@@ -334,7 +338,8 @@ Advanced statistical measure
 **Limitations:**
 - Can't use cell references
 - Can't use certain functions
-- Operates on totals, not row-level
+- **Operates on totals, not row-level.** `= Price * Quantity` returns SUM(Price) × SUM(Quantity), which is wrong. Add a line-total column to the source data (or use a Power Pivot measure) and sum that instead
+- The same applies to IF: the test is run on each group's total, not on each row
 
 **Common Calculated Fields:**
 ```excel
@@ -342,6 +347,7 @@ Profit Margin = Profit / Sales
 Growth % = (This Year - Last Year) / Last Year
 Average Order Value = Sales / Order Count
 ```
+Each name must be a numeric field in the source data. For Order Count, add a source column that holds 1 per order.
 
 ---
 
@@ -361,6 +367,8 @@ South + West = "Southern Territory"
 3. Name: "Northern Territory"
 4. Formula: `= North + East`
 5. Click **OK**
+
+**Warning - double counting:** the new item is added *alongside* North and East, so the grand total counts those sales twice unless you filter the originals out. For simple combinations use [manual grouping](#manual-grouping) instead, which keeps the total correct. Tie the grand total back to the source data either way.
 
 ---
 
@@ -450,12 +458,14 @@ Allows viewing any year without rebuilding table
 - Right-click slicer → **Slicer Settings**
 - Change display name
 - Sort order
-- Multi-select behavior
+- Show or hide items with no data
+
+**Multi-select:** use the button in the slicer header (or Ctrl+Click)
 
 **Connect to Multiple Pivot Tables:**
 1. Right-click slicer
 2. **Report Connections**
-3. Check PivotTables to connect
+3. Check PivotTables to connect (only those that share the same source data are listed)
 
 **Advantages:**
 - Visual, user-friendly
@@ -511,7 +521,7 @@ Group: "Carrot", "Broccoli" → "Vegetables"
 
 ### Automatic Date Grouping
 
-**Dates automatically group by:**
+**Dates may group automatically (Excel 2016+) by:**
 - Years
 - Quarters
 - Months
@@ -533,7 +543,8 @@ Group: "Carrot", "Broccoli" → "Vegetables"
 ```
 
 **Disable Auto-Grouping:**
-- File → Options → Data → uncheck "Automatically group date/time"
+- File → Options → Data → **check** "Disable automatic grouping of Date/Time columns in PivotTables"
+- This affects new PivotTables only; for an existing one, right-click a date → **Ungroup**
 
 ---
 
@@ -558,6 +569,7 @@ Group: "Carrot", "Broccoli" → "Vegetables"
 ...
 90-100
 ```
+A value that falls exactly on a boundary goes into the higher group.
 
 **Use Cases:**
 - Age groups
@@ -618,19 +630,23 @@ When you reference a PivotTable cell, Excel creates:
 
 **Disadvantages:**
 - Complex formula
-- Can be slow
+- Returns #REF! if the item is filtered out or no longer shown
 
 **Disable:**
-- File → Options → Formulas → uncheck "Use GetPivotData"
+- File → Options → Formulas → uncheck "Use GetPivotData functions for PivotTable references"
 
 ---
 
 ### Refresh & Update
 
+**A PivotTable normally does not update when the source changes. Refresh it before you rely on or send it.**
+
 **Refresh Data:**
 - Right-click PivotTable → **Refresh**
 - **Data** tab → **Refresh All**
-- Keyboard: **Alt + F5**
+- Keyboard: **Alt + F5** (this PivotTable) or **Ctrl + Alt + F5** (all)
+
+**Auto Refresh (Microsoft 365):** a PivotTable Auto Refresh option for data in the same workbook may be available; it is rolling out in stages. See [Refresh PivotTable data](https://support.microsoft.com/en-us/excel/refresh-pivottable-data).
 
 **Auto-Refresh on Open:**
 1. Right-click PivotTable → **PivotTable Options**
@@ -672,6 +688,7 @@ PivotTable Options → Data →
 OR
 ☐ Save source data with file (smaller file)
 ```
+**Confidentiality:** by default the workbook carries a copy of the source data. Deleting the source sheet does not remove it, and anyone can double-click a total to see the rows behind it. Before sending a summary outside, paste it as values into a new workbook or export a PDF.
 
 ### Common Mistakes to Avoid
 
@@ -679,7 +696,7 @@ OR
 → Stops data range detection
 
 ❌ **Mixed data types in column**
-→ Causes counting instead of summing
+→ Can cause counting instead of summing (blanks or text in the column do this too)
 
 ❌ **Merged cells**
 → Breaks pivot table structure
@@ -702,7 +719,7 @@ OR
 | Refresh | Alt + F5 |
 | Group | Alt + Shift + → |
 | Ungroup | Alt + Shift + ← |
-| Show Field List | Alt + J + T + F |
+| Show/hide Field List | PivotTable Analyze → Field List (press Alt to see its key tip) |
 
 ### Double-Click Drill-Down
 
@@ -756,4 +773,4 @@ Sort: Largest to Smallest
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

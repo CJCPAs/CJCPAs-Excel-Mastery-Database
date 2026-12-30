@@ -1,5 +1,7 @@
 # Journal Entry VBA Macros
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **There's a VBA for That!** - Create, validate, and post journal entries with automation
 
 ---
@@ -11,12 +13,12 @@
 | [CreateJETemplate](#create-je-template) | Generate a blank journal entry template |
 | [ValidateJournalEntry](#validate-journal-entry) | Check debits = credits |
 | [NumberJournalEntries](#auto-number-journal-entries) | Auto-number JE lines |
-| [ReverseEntry](#create-reversing-entry) | Generate reversing entry |
-| [PostToLedger](#post-to-general-ledger) | Post JE to GL worksheet |
-| [CalculateTotals](#calculate-debit-credit-totals) | Sum debits and credits |
+| [CreateReversingEntry](#create-reversing-entry) | Generate reversing entry |
+| [PostToGeneralLedger](#post-to-general-ledger) | Post JE to GL worksheet |
+| [CalculateJETotals](#calculate-debitcredit-totals) | Sum debits and credits |
 | [AddJELine](#add-je-line) | Insert a new JE line |
-| [FormatAsJE](#format-as-journal-entry) | Apply JE formatting |
-| [ValidateAccounts](#validate-account-numbers) | Check account numbers against COA |
+| [FormatAsJournalEntry](#format-as-journal-entry) | Apply JE formatting |
+| [ValidateAccountNumbers](#validate-account-numbers) | Check account numbers against COA |
 | [ExportJEToCSV](#export-je-to-csv) | Export JE for import to accounting system |
 
 ---
@@ -44,6 +46,9 @@ Sub CreateJETemplate()
 
     On Error Resume Next
     ws.Name = sheetName
+    If Err.Number <> 0 Then
+        MsgBox "That name is in use or not allowed. The sheet is named " & ws.Name & ".", vbExclamation
+    End If
     On Error GoTo 0
 
     Application.ScreenUpdating = False
@@ -55,7 +60,7 @@ Sub CreateJETemplate()
         .Range("A1").Font.Size = 14
 
         .Range("A3").Value = "JE Number:"
-        .Range("B3").Value = "JE-" & Format(Date, "YYYYMMDD") & "-001"
+        .Range("B3").Value = "JE-" & Format(Date, "YYYYMMDD") & "-001"  ' Second entry today? Use GenerateJENumber
 
         .Range("A4").Value = "Date:"
         .Range("B4").Value = Date
@@ -92,14 +97,15 @@ Sub CreateJETemplate()
         ' Totals row
         .Range("A30").Value = "TOTALS"
         .Range("A30").Font.Bold = True
-        .Range("D30").Formula = "=SUM(D9:D28)"
-        .Range("E30").Formula = "=SUM(E9:E28)"
+        ' The sums include blank row 29 so that rows inserted above it are counted
+        .Range("D30").Formula = "=SUM(D9:D29)"
+        .Range("E30").Formula = "=SUM(E9:E29)"
         .Range("D30:E30").Font.Bold = True
         .Range("D30:E30").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
         ' Difference check
         .Range("A31").Value = "Difference:"
-        .Range("D31").Formula = "=D30-E30"
+        .Range("D31").Formula = "=ROUND(D30-E30,2)"
         .Range("D31").NumberFormat = "_($* #,##0.00_);_($* (#,##0.00);_($* ""-""??_);_(@_)"
 
         ' Conditional formatting for difference
@@ -144,7 +150,8 @@ Verify that debits equal credits and all required fields are filled.
 Sub ValidateJournalEntry()
     '================================================
     ' Validate Journal Entry
-    ' Checks: Debits=Credits, Required fields, Valid accounts
+    ' Checks: Debits=Credits, account and amount on every line
+    ' (use ValidateAccountNumbers to check against the COA)
     '================================================
 
     Dim ws As Worksheet
@@ -153,20 +160,33 @@ Sub ValidateJournalEntry()
     Dim totalDebits As Double
     Dim totalCredits As Double
     Dim errors As String
-    Dim errorCount As Integer
+    Dim errorCount As Long
 
     Set ws = ActiveSheet
 
-    ' Find data range (assuming data starts row 9)
-    lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
+    ' Entry lines run from row 9 to the row above "TOTALS" in column A
+    Dim totalsPos As Variant
+    Dim lineCount As Long
+    totalsPos = Application.Match("TOTALS", ws.Columns("A"), 0)
+    If IsError(totalsPos) Then
+        MsgBox "No TOTALS row found in column A. Is this a JE template sheet?", vbExclamation
+        Exit Sub
+    End If
+    lastRow = totalsPos - 1
 
     errors = ""
     errorCount = 0
 
     ' Check each line
     For i = 9 To lastRow
-        ' Skip empty rows
-        If ws.Cells(i, "B").Value <> "" Then
+        If Application.WorksheetFunction.Count(ws.Range(ws.Cells(i, "D"), ws.Cells(i, "E"))) < _
+           Application.WorksheetFunction.CountA(ws.Range(ws.Cells(i, "D"), ws.Cells(i, "E"))) Then
+            errors = errors & "Line " & (i - 8) & ": Amount is text, not a number" & vbCrLf
+            errorCount = errorCount + 1
+
+        ' Skip lines with no account and no amount
+        ElseIf ws.Cells(i, "B").Value <> "" Or ws.Cells(i, "D").Value <> 0 Or ws.Cells(i, "E").Value <> 0 Then
+            lineCount = lineCount + 1
 
             ' Check account number exists
             If ws.Cells(i, "B").Value = "" Then
@@ -181,7 +201,7 @@ Sub ValidateJournalEntry()
             End If
 
             ' Check both debit AND credit (only one should have value)
-            If ws.Cells(i, "D").Value > 0 And ws.Cells(i, "E").Value > 0 Then
+            If ws.Cells(i, "D").Value <> 0 And ws.Cells(i, "E").Value <> 0 Then
                 errors = errors & "Line " & (i - 8) & ": Both debit and credit have values" & vbCrLf
                 errorCount = errorCount + 1
             End If
@@ -191,6 +211,12 @@ Sub ValidateJournalEntry()
             totalCredits = totalCredits + ws.Cells(i, "E").Value
         End If
     Next i
+
+    ' A blank template must not pass just because 0 = 0
+    If lineCount = 0 Then
+        errors = errors & "No journal entry lines found." & vbCrLf
+        errorCount = errorCount + 1
+    End If
 
     ' Check totals match
     If Round(totalDebits, 2) <> Round(totalCredits, 2) Then
@@ -254,20 +280,27 @@ Sub GenerateJENumber()
     '================================================
 
     Dim jeNumber As String
+    Dim prefix As String
     Dim ws As Worksheet
-    Dim jeCount As Long
+    Dim maxNum As Long
 
-    Set ws = ActiveSheet
+    prefix = "JE-" & Format(Date, "YYYYMMDD") & "-"
 
-    ' Find highest JE number for today
-    jeCount = 1
+    ' Find the highest JE number used today in cell B3 of any other sheet.
+    ' Checks this workbook only, not your accounting system.
     For Each ws In ThisWorkbook.Worksheets
-        If ws.Name Like "JE-" & Format(Date, "YYYYMMDD") & "*" Then
-            jeCount = jeCount + 1
+        If Not ws Is ActiveSheet Then
+            If ws.Range("B3").Text Like prefix & "###*" Then
+                If Val(Mid(ws.Range("B3").Text, Len(prefix) + 1, 3)) > maxNum Then
+                    maxNum = Val(Mid(ws.Range("B3").Text, Len(prefix) + 1, 3))
+                End If
+            End If
         End If
     Next ws
 
-    jeNumber = "JE-" & Format(Date, "YYYYMMDD") & "-" & Format(jeCount, "000")
+    jeNumber = prefix & Format(maxNum + 1, "000")
+
+    If MsgBox("Write " & jeNumber & " into cell " & ActiveCell.Address(False, False) & "?", vbYesNo + vbQuestion) <> vbYes Then Exit Sub
 
     ActiveCell.Value = jeNumber
 
@@ -300,7 +333,7 @@ Sub CreateReversingEntry()
     Set wsSource = ActiveSheet
 
     ' Create new sheet for reversal
-    newSheetName = wsSource.Name & "-REV"
+    newSheetName = Left(wsSource.Name, 27) & "-REV"  ' Sheet names stop at 31 characters
 
     ' Copy entire sheet
     wsSource.Copy After:=wsSource
@@ -327,10 +360,24 @@ Sub CreateReversingEntry()
     ' Update JE header
     wsReverse.Range("A1").Value = "REVERSING JOURNAL ENTRY"
     wsReverse.Range("B3").Value = wsReverse.Range("B3").Value & "-REV"
-    wsReverse.Range("B4").Value = Date
+    ' Accruals usually reverse on the first day of the next period: check this date
+    If IsDate(wsSource.Range("B4").Value) Then
+        wsReverse.Range("B4").Value = DateSerial(Year(wsSource.Range("B4").Value), Month(wsSource.Range("B4").Value) + 1, 1)
+    Else
+        wsReverse.Range("B4").Value = Date
+    End If
+    wsReverse.Range("B5").Value = Environ("USERNAME")
     wsReverse.Range("B6").Value = "Reversal of " & wsSource.Name
 
-    MsgBox "Reversing entry created: " & newSheetName, vbInformation
+    ' The copy must not carry the original approval (labels in column A)
+    Dim approvalLabel As Variant, labelPos As Variant
+    For Each approvalLabel In Array("Approved By:", "Date Approved:")
+        labelPos = Application.Match(approvalLabel, wsReverse.Columns("A"), 0)
+        If Not IsError(labelPos) Then wsReverse.Cells(labelPos, "B").ClearContents
+    Next approvalLabel
+
+    MsgBox "Reversing entry created: " & wsReverse.Name & vbCrLf & _
+           "Check the date. It needs its own approval.", vbInformation
 
 End Sub
 ```
@@ -339,7 +386,9 @@ End Sub
 
 ## Post to General Ledger
 
-Post journal entry lines to a master General Ledger worksheet.
+Post journal entry lines to a master General Ledger worksheet. This macro checks that the entry balances but not that it was approved, and it does not post to your accounting system.
+
+The column order differs from the `GL_Detail` layout used by the [audit modules](../financial-statement-auditing/README.md#gl-detail-format-required-for-all-modules) (there, Description is E, Debit is F and Credit is G). Rearrange the columns before using this sheet there.
 
 ```vba
 Sub PostToGeneralLedger()
@@ -358,6 +407,25 @@ Sub PostToGeneralLedger()
     Dim postCount As Long
 
     Set wsJE = ActiveSheet
+
+    ' Refuse to post an incomplete or unbalanced entry
+    Dim totalDr As Double, totalCr As Double
+    lastRowJE = wsJE.Cells(wsJE.Rows.Count, "B").End(xlUp).Row
+    For i = 9 To lastRowJE
+        If wsJE.Cells(i, "B").Value <> "" Then
+            totalDr = totalDr + wsJE.Cells(i, "D").Value
+            totalCr = totalCr + wsJE.Cells(i, "E").Value
+        End If
+    Next i
+    If wsJE.Range("B3").Value = "" Or Not IsDate(wsJE.Range("B4").Value) Then
+        MsgBox "Enter a JE number (B3) and a valid date (B4) first.", vbExclamation
+        Exit Sub
+    End If
+    If Round(totalDr, 2) <> Round(totalCr, 2) Or (totalDr = 0 And totalCr = 0) Then
+        MsgBox "Not posted. Debits " & Format(totalDr, "#,##0.00") & ", credits " & _
+               Format(totalCr, "#,##0.00") & ". Run ValidateJournalEntry.", vbCritical
+        Exit Sub
+    End If
 
     ' Check if GL sheet exists
     On Error Resume Next
@@ -391,9 +459,6 @@ Sub PostToGeneralLedger()
 
     ' Find last row in GL
     lastRowGL = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
-
-    ' Find last row in JE
-    lastRowJE = wsJE.Cells(wsJE.Rows.Count, "B").End(xlUp).Row
 
     ' Check if already posted
     For i = 2 To lastRowGL
@@ -490,23 +555,26 @@ Sub AddJELine()
 
     Set ws = ActiveSheet
 
-    ' Find last data row before totals
-    lastRow = ws.Cells(ws.Rows.Count, "B").End(xlUp).Row
+    ' Insert above the TOTALS row (at the blank row just before it),
+    ' which is inside the SUM range of the template, so totals stay right
+    Dim totalsPos As Variant
+    totalsPos = Application.Match("TOTALS", ws.Columns("A"), 0)
+    If IsError(totalsPos) Then
+        MsgBox "No TOTALS row found in column A. Is this a JE template sheet?", vbExclamation
+        Exit Sub
+    End If
 
-    ' Insert row before totals
-    insertRow = lastRow + 1
-    Rows(insertRow).Insert Shift:=xlDown
+    insertRow = totalsPos - 1
+    lastRow = insertRow - 1
+    ws.Rows(insertRow).Insert Shift:=xlDown
 
     ' Copy formatting from row above
-    Rows(lastRow).Copy
-    Rows(insertRow).PasteSpecial Paste:=xlPasteFormats
+    ws.Rows(lastRow).Copy
+    ws.Rows(insertRow).PasteSpecial Paste:=xlPasteFormats
     Application.CutCopyMode = False
 
-    ' Clear values
-    ws.Range(ws.Cells(insertRow, "B"), ws.Cells(insertRow, "F")).ClearContents
-
     ' Add line number
-    nextLineNum = ws.Cells(lastRow, "A").Value + 1
+    nextLineNum = Val(ws.Cells(lastRow, "A").Value) + 1
     ws.Cells(insertRow, "A").Value = nextLineNum
 
     ' Select account cell
@@ -584,7 +652,7 @@ Sub ValidateAccountNumbers()
     Dim accountNum As String
     Dim found As Boolean
     Dim errors As String
-    Dim errorCount As Integer
+    Dim errorCount As Long
 
     Set wsJE = ActiveSheet
 
@@ -612,9 +680,11 @@ Sub ValidateAccountNumbers()
             found = False
 
             ' Search COA
-            On Error Resume Next
+            ' MATCH treats text "1000" and number 1000 as different, so try both
             found = Not IsError(Application.Match(accountNum, wsCOA.Range("A:A"), 0))
-            On Error GoTo 0
+            If Not found And IsNumeric(accountNum) Then
+                found = Not IsError(Application.Match(CDbl(accountNum), wsCOA.Range("A:A"), 0))
+            End If
 
             If Not found Then
                 errors = errors & "Line " & (i - 8) & ": Account '" & accountNum & "' not in COA" & vbCrLf
@@ -648,7 +718,8 @@ Export journal entry for import into accounting system.
 Sub ExportJEToCSV()
     '================================================
     ' Export JE to CSV for System Import
-    ' Creates comma-delimited file
+    ' Creates comma-delimited file. Match the header names, date format
+    ' and sign rules to your accounting system before importing.
     '================================================
 
     Dim ws As Worksheet
@@ -687,7 +758,7 @@ Sub ExportJEToCSV()
             lineData = jeDate & "," & _
                       jeNumber & "," & _
                       ws.Cells(i, "B").Value & "," & _
-                      """" & ws.Cells(i, "F").Value & """," & _
+                      """" & Replace(ws.Cells(i, "F").Value, """", """""") & """," & _
                       ws.Cells(i, "D").Value & "," & _
                       ws.Cells(i, "E").Value
 

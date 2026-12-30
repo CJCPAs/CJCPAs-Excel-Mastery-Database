@@ -1,6 +1,8 @@
 # Accrued Expenses Audit VBA
 
-> **Accruals Testing** - Complete VBA for auditing accrued liabilities per GAAS/GAAP
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
+> **Accruals Testing** - VBA starting points for auditing accrued liabilities per GAAS/GAAP
 
 ---
 
@@ -19,6 +21,8 @@
 
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for accrued expense accounts
+
+`GL_Detail` needs an opening-balance line (or all activity since inception) for balances to tie.
 
 ### Input Sheet 2: `Accruals_Detail`
 Schedule of accrued expenses
@@ -50,13 +54,18 @@ Sub AuditAccruedExpenses()
     '   - Creates "Accruals_Audit" worksheet
     '   - Tests subsequent payments
     '   - Analyzes PY to CY changes
-    '   - Recalculates key accruals
+    '   - Ties the GL to the accrual schedule
+    '   (Recalculation of individual accruals is manual)
     '
     ' ASSERTIONS TESTED:
     '   - Completeness (all accruals recorded)
     '   - Valuation (amounts accurate)
     '   - Accuracy (calculations correct)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsAccruals As Worksheet
@@ -78,9 +87,12 @@ Sub AuditAccruedExpenses()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Accruals_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Accruals_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Accruals_Audit"
@@ -92,7 +104,7 @@ Sub AuditAccruedExpenses()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -125,7 +137,8 @@ Sub AuditAccruedExpenses()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
 
         For i = 2 To lastRow
-            If Left(wsGL.Cells(i, 3).Value, 2) = "21" Then  ' Accrual accounts
+            If Left(wsGL.Cells(i, 3).Value, 2) = "21" And _
+               OnOrBeforePeriodEnd(wsGL.Cells(i, 1).Value, yearEnd) Then  ' Accrual accounts
                 Dim acctNum As String
                 Dim acctName As String
                 Dim acctAmt As Double
@@ -153,7 +166,7 @@ Sub AuditAccruedExpenses()
             .Cells(auditRow, 1).Value = key
             .Cells(auditRow, 2).Value = acctData(0)
             .Cells(auditRow, 3).Value = acctData(1)
-            .Cells(auditRow, 4).Value = acctData(1) / totalAccruals
+            If totalAccruals <> 0 Then .Cells(auditRow, 4).Value = acctData(1) / totalAccruals
             auditRow = auditRow + 1
         Next key
 
@@ -165,8 +178,22 @@ Sub AuditAccruedExpenses()
 
         .Range(.Cells(acctStart, 3), .Cells(auditRow, 3)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
         .Range(.Cells(acctStart, 4), .Cells(auditRow - 1, 4)).NumberFormat = "0.0%"
+        auditRow = auditRow + 1
 
-        auditRow = auditRow + 3
+        ' Tie GL to the accrual schedule
+        If Not wsAccruals Is Nothing Then
+            Dim schedTotal As Double
+            schedTotal = Application.WorksheetFunction.Sum(wsAccruals.Columns(4))
+            .Cells(auditRow, 1).Value = "Per Accruals_Detail"
+            .Cells(auditRow, 3).Value = schedTotal
+            .Cells(auditRow + 1, 1).Value = "Difference"
+            .Cells(auditRow + 1, 3).Value = totalAccruals - schedTotal
+            .Cells(auditRow + 1, 4).Value = IIf(Abs(totalAccruals - schedTotal) < 1, "RECONCILED", "DIFFERENCE")
+            .Range(.Cells(auditRow, 3), .Cells(auditRow + 1, 3)).NumberFormat = "_($* #,##0_);_($* (#,##0);_($* ""-""??_);_(@_)"
+            auditRow = auditRow + 2
+        End If
+
+        auditRow = auditRow + 2
 
         ' ========================================
         ' TEST 2: SUBSEQUENT PAYMENT TESTING
@@ -264,8 +291,10 @@ Sub AuditAccruedExpenses()
 
                 If pyBalance <> 0 Then
                     pctChange = dollarChange / Abs(pyBalance)
+                ElseIf cyBal = 0 Then
+                    pctChange = 0
                 Else
-                    pctChange = 1
+                    pctChange = 1  ' No prior-year balance: force review
                 End If
 
                 .Cells(auditRow, 1).Value = wsAccruals.Cells(i, 1).Value
@@ -313,9 +342,9 @@ Sub AuditAccruedExpenses()
 
         .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Account balance analysis"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Subsequent payment testing"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsAccruals Is Nothing, ChrW(9744), ChrW(10003)) & " Subsequent payment testing"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(10003) & " Year-over-year analysis"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsAccruals Is Nothing, ChrW(9744), ChrW(10003)) & " Year-over-year analysis"
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Recalculate key accruals (manual)"
         auditRow = auditRow + 1
@@ -339,6 +368,16 @@ Sub AuditAccruedExpenses()
            "Total Accruals: " & Format(totalAccruals, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls on or before period end. Lines with no valid date
+' (for example an opening-balance row) are included rather than silently dropped.
+Private Function OnOrBeforePeriodEnd(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        OnOrBeforePeriodEnd = (CDate(glDate) < periodEnd + 1)
+    Else
+        OnOrBeforePeriodEnd = True
+    End If
+End Function
 ```
 
 ---
@@ -354,11 +393,13 @@ End Sub
 | **Property Tax** | Verify proration |
 | **Utilities** | Subsequent invoice testing |
 | **Professional Fees** | Subsequent invoices |
-| **Legal** | Attorney confirmation |
+| **Legal** | Letter of inquiry to external counsel (AU-C 501) |
 
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### Generated `Accruals_Audit` Worksheet
 
@@ -373,7 +414,7 @@ End Sub
 ├────────────────────────────────┬────────────────┬────────────────┬──────────────────┤
 │ Description                    │ Amount         │ Reference      │ Status           │
 ├────────────────────────────────┼────────────────┼────────────────┼──────────────────┤
-│ GL Balance - Account 2200      │ $425,680       │ TB             │                  │
+│ GL Balance - Accounts 2100-2199│ $425,680       │ TB             │                  │
 │ Accruals Detail Schedule       │ $425,680       │ Client PBC     │                  │
 │ Difference                     │ $0.00          │                │ ✓ RECONCILED     │
 └────────────────────────────────┴────────────────┴────────────────┴──────────────────┘
@@ -410,9 +451,9 @@ End Sub
 │ Accrued Property Tax    │ $42,000      │ $45,000      │ $3,000     │ 7.1%       │ ✓ Reasonable      │
 │ Accrued Professional    │ $35,000      │ $67,500      │ $32,500    │ 92.9%      │ ✗ INVESTIGATE     │
 │ Accrued Insurance       │ $20,500      │ $22,000      │ $1,500     │ 7.3%       │ ✓ Reasonable      │
-│ Accrued Bonuses         │ $85,000      │ $112,000     │ $27,000    │ 31.8%      │ ⚠ Inquire         │
+│ Accrued Bonuses         │ $85,000      │ $112,000     │ $27,000    │ 31.8%      │ ✗ INVESTIGATE     │
 ├─────────────────────────┼──────────────┼──────────────┼────────────┼────────────┼───────────────────┤
-│ TOTAL                   │ $317,700     │ $390,000     │ $72,300    │ 22.8%      │                   │
+│ TOTAL (excl. interest)  │ $317,700     │ $390,000     │ $72,300    │ 22.8%      │                   │
 └─────────────────────────┴──────────────┴──────────────┴────────────┴────────────┴───────────────────┘
 ```
 

@@ -1,6 +1,10 @@
 # Error Handling Solutions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Catch, prevent, and gracefully handle errors in your Excel formulas**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
@@ -52,7 +56,7 @@ VLOOKUP, XLOOKUP, and MATCH return #N/A when they can't find the value.
 |------------------|---------------------|
 | Only catching lookup failures | Catching any calculation error |
 | Want other errors visible | Want to hide all errors |
-| Troubleshooting formulas | Final production formulas |
+| You need to trust the total | The cell is for display and any failure means the same thing |
 
 ---
 
@@ -63,10 +67,12 @@ Dividing by zero or an empty cell causes #DIV/0! error.
 
 ### Quick Answer
 ```excel
-=IF(B2=0, 0, A2/B2)                   // Return 0 if divisor is 0
+=IF(B2=0, "N/A", A2/B2)               // Say the ratio cannot be calculated
 =IF(B2=0, "", A2/B2)                  // Return blank if divisor is 0
-=IFERROR(A2/B2, 0)                    // Catch the error after it happens
+=IF(B2=0, 0, A2/B2)                   // Return 0 (only if 0 is a true answer)
+=IFERROR(A2/B2, 0)                    // Catches every error, not just division by zero
 ```
+A 0 looks like a real result and pulls down averages. Text such as "N/A" is skipped by `SUM` and `AVERAGE` but gives `#VALUE!` in `+` or `*` formulas.
 
 ### Full Example
 
@@ -93,7 +99,7 @@ Dividing by zero or an empty cell causes #DIV/0! error.
 ```
 - Checks for zero first
 - Provides meaningful message
-- Rounds result for readability
+- Rounds the result. `ROUND` changes the stored value, so round only at the final step
 
 ---
 
@@ -130,9 +136,13 @@ You want to catch ANY error and replace it with something useful.
 | #NAME? | Unknown function name |
 | #NUM! | Invalid number |
 | #NULL! | Incorrect range |
+| #SPILL!, #CALC! | Blocked spill area, or empty array (2021+ / 365) |
 
 ### Warning
-IFERROR hides ALL errors - this can mask real problems. Use sparingly!
+IFERROR hides ALL errors - this can mask real problems. A total built on `IFERROR(..., 0)` can be wrong with nothing on screen to show it. Use sparingly, and count what you hid:
+```excel
+=SUMPRODUCT(--ISERROR(A2:A100))       // Number of error cells in the source range
+```
 
 ---
 
@@ -151,9 +161,9 @@ IFERROR hides ALL errors - this can mask real problems. Use sparingly!
 
 | Cause | Example | Fix |
 |-------|---------|-----|
-| Text in calculation | `="5"*10` | `=VALUE("5")*10` |
-| Date as text | `=DATEVALUE("date")+1` | Check date format |
-| Space in "empty" cell | `=A1*2` (A1 has space) | `=TRIM(A1)*2` |
+| Text in calculation | `="abc"*10` | Correct the source. (Text that looks like a number, `="5"*10`, does calculate and gives 50) |
+| Text that is not a date | `=DATEVALUE("date")+1` | Check date format |
+| Space in "empty" cell | `=A1*2` (A1 has space) | Delete the space, or use `=N(A1)*2` to treat text as 0 |
 
 ### Validate Before Calculating
 ```excel
@@ -169,24 +179,16 @@ IFERROR hides ALL errors - this can mask real problems. Use sparingly!
 
 ### Prevention Tips
 
-1. **Use Tables:** Table references automatically adjust when rows/columns are deleted
-2. **Use Named Ranges:** Named ranges are more resilient than cell references
+1. **Use Tables:** Table references adjust when you delete rows. Deleting a column that a formula uses still gives #REF!
+2. **Use Named Ranges:** Easier to find and repair in Name Manager. Deleting every cell in the range still breaks the name
 3. **Use INDIRECT carefully:** Can cause #REF! if the text reference is invalid
 
 ### Quick Fix
-```excel
-=IFERROR(formula, "Reference error - check data")
-```
+1. Press Ctrl+Z right away. Undo is the only easy way to get the reference back
+2. If it is too late, find every broken formula: Ctrl+F, search for `#REF!`, Look in: Formulas
+3. Rebuild each reference from a prior version of the file
 
-### Example - Safe Reference
-Instead of:
-```excel
-=SUM(Sheet2!A1:A100)
-```
-Use:
-```excel
-=IFERROR(SUM(Sheet2!A1:A100), "Sheet2 data not available")
-```
+Do not wrap the formula in `IFERROR`. The reference is gone for good, and hiding the error only hides the missing number.
 
 ---
 
@@ -202,7 +204,7 @@ Use:
 | Misspelled function | `=VLOKUP(...)` | `=VLOOKUP(...)` |
 | Missing quotes | `=VLOOKUP(North,...)` | `=VLOOKUP("North",...)` |
 | Undefined name | `=SUM(SalesData)` | Define the named range |
-| Missing add-in | `=XIRR(...)` | Enable Analysis ToolPak |
+| Function not in your version | `=XLOOKUP(...)` in Excel 2019 | Use INDEX/MATCH, or upgrade |
 
 ### Text Must Be in Quotes
 ```excel
@@ -221,7 +223,7 @@ Right:  =IF(A1="Yes", "OK", "No")
 
 | Cause | Example | Fix |
 |-------|---------|-----|
-| Negative square root | `=SQRT(-4)` | Check input is positive |
+| Negative square root | `=SQRT(-4)` | Check input is zero or positive |
 | IRR can't converge | `=IRR(bad_data)` | Check cash flows |
 | Number too large | `=FACT(200)` | Reduce input |
 
@@ -243,18 +245,19 @@ Right:  =IF(A1="Yes", "OK", "No")
 
 **With Specific Message:**
 ```excel
-=IFERROR(VLOOKUP(A2, Table, 2, FALSE), "ID not found in database")
+=IFNA(VLOOKUP(A2, Table, 2, FALSE), "ID not found in database")
 ```
 
 **With Alternative Calculation:**
 ```excel
-=IFERROR(A2/B2, A2/AVERAGE(B:B))
+=IFERROR(A2/B2, "Estimate: "&TEXT(A2/AVERAGE(B:B), "0.00"))
 ```
+Label any substitute value. An unlabeled estimate looks the same as a calculated result.
 
 **Nested Error Handling:**
 ```excel
-=IFERROR(VLOOKUP(A2, Table1, 2, FALSE),
-         IFERROR(VLOOKUP(A2, Table2, 2, FALSE), "Not in either table"))
+=IFNA(VLOOKUP(A2, Table1, 2, FALSE),
+      IFNA(VLOOKUP(A2, Table2, 2, FALSE), "Not in either table"))
 ```
 
 ### Validate Inputs First (Better Practice)
@@ -293,6 +296,7 @@ Returns: 1=#NULL!, 2=#DIV/0!, 3=#VALUE!, 4=#REF!, 5=#NAME?, 6=#NUM!, 7=#N/A
            "Unknown error"),
     A2/B2)
 ```
+`SWITCH` needs Excel 2019 or later.
 
 ---
 

@@ -1,5 +1,7 @@
 # Excel Troubleshooting Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Solutions to the most common Excel problems**
 
 ---
@@ -103,7 +105,7 @@
 **Fixes:**
 ```excel
 =IF(B2=0, "", A2/B2)              // Check before dividing
-=IFERROR(A2/B2, 0)                // Catch after
+=IFERROR(A2/B2, 0)                // Catch after (hides every error and shows a false 0)
 =IF(B2<>0, A2/B2, "No data")      // With message
 ```
 
@@ -131,13 +133,32 @@
 
 **Common Causes:**
 - Deleted a row/column that formula referenced
-- Pasted over referenced cells
-- Moved cells breaking the reference
+- Cut and pasted other cells over the referenced cells
+- Copied a formula so its relative reference runs off the sheet
 
 **Fix:**
 - Undo (Ctrl+Z) if just happened
-- Find & Replace to fix references
+- Find every case: Ctrl+F, search for `#REF!`, Look in: Formulas
 - Rebuild formula if necessary
+
+---
+
+### #NAME? Error
+
+**Cause:** Excel does not recognize a name in the formula
+
+**Common Causes:**
+- Misspelled function or named range
+- Text without quotation marks
+- A function your version does not have. XLOOKUP, FILTER, and LET need Excel 2021+ / 365. LAMBDA, TEXTSPLIT, and VSTACK need Excel 2024+ / 365
+
+---
+
+### #SPILL! and #CALC! Errors
+
+**#SPILL!:** The cells a dynamic array needs are not empty. Select the formula to see the outlined area, then clear it. Spilled formulas also do not work inside an Excel Table or over merged cells.
+
+**#CALC!:** Usually an empty result, such as `FILTER` with no matches. Add the third argument: `=FILTER(A2:C100, B2:B100="X", "None")`
 
 ---
 
@@ -150,6 +171,8 @@
 - SUM returns 0 or ignores some cells
 - VLOOKUP can't find matching numbers
 
+**Before you convert:** leave ZIP codes, EINs, SSNs, and account numbers as text. Converting drops leading zeros, and digits past the 15th are lost.
+
 **Quick Fixes:**
 
 **Method 1: Error Option**
@@ -161,7 +184,7 @@
 1. Enter 1 in an empty cell
 2. Copy that cell
 3. Select problem cells
-4. Paste Special → Multiply
+4. Paste Special → Multiply (blank cells in the selection become 0)
 
 **Method 3: Text to Columns**
 1. Select the column
@@ -183,10 +206,11 @@
 ```excel
 =DATEVALUE(A1)
 ```
+`DATEVALUE` uses your computer's regional settings. `03/04/2024` can be read as March 4 or April 3 with no error, so check a few dates against the source.
 
 **If format is non-standard:**
 ```excel
-=DATE(RIGHT(A1,4), MID(A1,4,2), LEFT(A1,2))  // For DD/MM/YYYY
+=DATE(RIGHT(A1,4), MID(A1,4,2), LEFT(A1,2))  // For DD/MM/YYYY text with two-digit day and month
 ```
 
 **Then apply date format** to the result cells
@@ -204,7 +228,9 @@
 2. Data → Remove Duplicates
 3. Choose columns to check
 
-**To Get Unique List (Excel 365):**
+Work on a copy. Excel deletes the extra rows without listing them, and identical-looking transactions may both be real.
+
+**To Get Unique List (Excel 2021+ / 365):**
 ```excel
 =UNIQUE(A2:A100)
 ```
@@ -220,6 +246,7 @@
 1. **Switch to Manual Calculation**
    - Formulas → Calculation Options → Manual
    - Press F9 when ready to calculate
+   - Totals can be out of date until you do. The setting can also carry over to other open workbooks, so switch back to Automatic when done
 
 2. **Reduce volatile functions**
    - NOW(), OFFSET(), INDIRECT(), RAND()
@@ -252,11 +279,15 @@
    - Choose "Open and Repair"
 
 3. **Try different program**
-   - Open in Google Sheets (web)
-   - Open in LibreOffice
+   - Open in LibreOffice (stays on your computer)
+   - Open in Google Sheets (web). This uploads the file, so do not use it for client or taxpayer data unless your firm allows it
 
-4. **Extract data**
-   - Change .xlsx to .zip
+4. **Restore an earlier copy**
+   - OneDrive or SharePoint: File → Info → Version History
+   - Local file: File → Info → Manage Workbook → Recover Unsaved Workbooks
+
+5. **Extract data**
+   - Make a copy of the file, then change .xlsx to .zip on the copy
    - Open and extract files
    - xl/worksheets/ contains XML data
 
@@ -274,11 +305,28 @@
    - Uncheck all, restart, re-enable one by one
 
 3. **Repair Office**
-   - Control Panel → Programs → Microsoft Office
-   - Change → Repair
+   - Windows Settings → Apps → Installed apps → Microsoft 365 or Office
+   - Modify → Quick Repair first, then Online Repair if needed
 
 4. **Start in Safe Mode**
    - Hold Ctrl while starting Excel
+
+---
+
+### Macros Will Not Run
+
+**Symptom:** A red **Security Risk** bar with no Enable Content button
+
+**Cause:** Excel blocks macros in files that came from the internet or email.
+
+**Fix (only if you trust the source and have read the code):**
+1. Close the file
+2. Right-click it in File Explorer → Properties
+3. On the General tab, check **Unblock** → OK
+
+If you did not expect the file, do not unblock it. See [Microsoft: Macros from the internet are blocked by default](https://learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked).
+
+**ActiveX buttons that do nothing:** Excel 2024 and 365 disable ActiveX controls by default. Replace them with Form Controls.
 
 ---
 
@@ -327,7 +375,7 @@
 | SUM returns 0 | Numbers as text | Paste Special → Multiply by 1 |
 | #N/A in lookup | Value not found | TRIM both sides, check data types |
 | Green triangles | Numbers as text or inconsistency | Click error icon |
-| Slow calculations | Volatile functions | Change to Manual calc |
+| Slow calculations | Volatile functions | Replace OFFSET and INDIRECT, limit ranges |
 | File very large | Pictures, embedded objects | Check for hidden images |
 | Can't delete rows | Merged cells or protected | Unmerge, unprotect |
 | Formulas not updating | Manual calculation mode | Press F9 or change to Auto |
@@ -338,7 +386,8 @@
 
 ### Built-in Help
 - Press F1 for Excel Help
-- Right-click formula → Show Help
+- While typing a formula, click the function name in the tip that appears
+- Or press Shift+F3 and choose **Help on this function**
 
 ### Audit Tools
 - Formulas → Trace Precedents (what feeds into this)

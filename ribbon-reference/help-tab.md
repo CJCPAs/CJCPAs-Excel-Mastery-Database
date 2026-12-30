@@ -1,5 +1,7 @@
 # Help Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Get help, training, feedback, and support**
 
 ---
@@ -89,9 +91,11 @@ The Help tab provides access to assistance and support:
 | Field | Description |
 |-------|-------------|
 | **Tell us more** | Describe your feedback |
-| **Include screenshot** | Add visual context |
+| **Include screenshot** | Add visual context. Turn off if client data is on screen |
 | **Include diagnostic data** | Help troubleshoot |
 | **Email me about this** | Get follow-up |
+
+*"Send a Smile" and "Send a Frown" are older names. Current versions put feedback under **Feedback**.*
 
 ### Send a Smile
 | Item | Description | Shortcut |
@@ -115,9 +119,9 @@ The Help tab provides access to assistance and support:
 #### Community Resources
 | Resource | Description |
 |----------|-------------|
-| **Microsoft Answers** | Q&A forum |
+| **Microsoft Q&A** | Q&A forum (learn.microsoft.com/answers) |
 | **Tech Community** | Technical discussions |
-| **User Voice** | Feature voting |
+| **Feedback Portal** | Feature suggestions and voting |
 | **Excel Blog** | Official updates |
 
 ---
@@ -141,7 +145,6 @@ The Help tab provides access to assistance and support:
 | Feature | Description |
 |---------|-------------|
 | **Command search** | Find any Excel feature |
-| **Smart Lookup** | Research selected text |
 | **Get Help** | Search help articles |
 | **Recent** | Recently used commands |
 
@@ -153,12 +156,12 @@ The Help tab provides access to assistance and support:
 | **Excel Help Center** | support.microsoft.com/excel |
 | **Excel Training** | support.microsoft.com/training |
 | **Excel Blog** | techcommunity.microsoft.com/excel |
-| **Excel Functions** | support.microsoft.com/en-us/office/excel-functions-alphabetical |
+| **Excel Functions** | support.microsoft.com/en-us/excel/excel-functions-alphabetical |
 
 #### Community Resources
 | Resource | Description |
 |----------|-------------|
-| **Microsoft Answers** | Official Q&A |
+| **Microsoft Q&A** | Microsoft-hosted Q&A |
 | **Reddit r/excel** | Community forum |
 | **Stack Overflow** | Technical Q&A |
 | **MrExcel** | Excel forum |
@@ -192,13 +195,13 @@ The Help tab provides access to assistance and support:
 ### When Asking for Help
 | Include | Description |
 |---------|-------------|
-| **Excel version** | 365, 2021, 2019, etc. |
+| **Excel version** | 365, 2024, 2021, etc. |
 | **Operating system** | Windows, Mac |
 | **What you tried** | Steps taken |
 | **Expected result** | What should happen |
 | **Actual result** | What actually happened |
 | **Error message** | Exact text |
-| **Sample data** | Anonymized example |
+| **Sample data** | Made-up example. Never post client data in a public forum |
 
 ---
 
@@ -233,7 +236,8 @@ The Help tab provides access to assistance and support:
 
 ### Joining Office Insider
 1. File → Account
-2. Office Insider → Join Office Insider
+2. Microsoft 365 Insider (formerly Office Insider) → join
+   - Preview builds can be unstable. Avoid them on a computer you use for client work
 3. Choose channel
 4. Restart Office
 

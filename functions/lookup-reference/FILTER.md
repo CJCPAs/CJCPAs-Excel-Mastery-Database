@@ -1,5 +1,7 @@
 # FILTER
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Returns only the rows (or columns) from a range that meet your specified conditions - like using a coffee filter to keep only what you want.
 
@@ -146,25 +148,25 @@ An array of rows/columns that match your criteria. Results "spill" into adjacent
 
 - **Dynamic lists:** FILTER is perfect for creating dropdown-driven reports
 - **With UNIQUE:** `=UNIQUE(FILTER(A:A, B:B="Active"))` for unique active items
-- **Count matches:** `=ROWS(FILTER(A:A, B:B="X"))` counts how many match
+- **Count matches:** use `=COUNTIF(B:B,"X")`. `ROWS(FILTER(...))` returns an error, not 0, when nothing matches
 - **Single column filter:** `=FILTER(A2:A100, B2:B100>50)` returns just the names where B > 50
-- **Combine with other functions:** Works great with SORT, SORTBY, TAKE, DROP
+- **Combine with other functions:** Works great with SORT, SORTBY, and (Excel 2024+ / 365) TAKE and DROP
 
 ## Related Functions
 
 | Function | When to Use Together/Instead |
 |----------|-------------------|
-| [SORT](./SORT.md) | Sort the filtered results |
-| [UNIQUE](./UNIQUE.md) | Get unique values from filtered results |
-| [COUNTIF](../statistical/COUNTIF.md) | When you just need a count, not the actual data |
+| [SORT](../../01-Functions/Lookup-Reference/README.md#sort) | Sort the filtered results |
+| [UNIQUE](../../01-Functions/Lookup-Reference/README.md#unique) | Get unique values from filtered results |
+| [COUNTIF](../../01-Functions/Math-Trigonometry/README.md#countif) | When you just need a count, not the actual data |
 | [XLOOKUP](./XLOOKUP.md) | When you need just one matching value |
-| [TAKE](./TAKE.md) | Get first/last N rows from filtered results |
+| [TAKE](../arrays/README.md) | Get first/last N rows from filtered results |
 
 ## Version Notes
-- **Available in:** Excel 365, Excel 2021
+- **Available in:** Excel 365, Excel 2021, Excel 2024
 - **NOT available in:** Excel 2019 and earlier (use Advanced Filter or helper columns)
 - **Google Sheets:** ✅ Fully compatible
-- **LibreOffice Calc:** ❌ Not available
+- **LibreOffice Calc:** ✅ Available since version 24.8 (August 2024)
 
 ---
 [📘 Back to Lookup & Reference Functions](./README.md) | [🏠 Back to Home](../../README.md)

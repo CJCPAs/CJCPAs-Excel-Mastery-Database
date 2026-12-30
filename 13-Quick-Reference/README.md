@@ -1,5 +1,7 @@
 # 🚀 Quick Reference Guides
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Fast lookup guides for instant help**
 
 ## 📋 Available Quick References
@@ -15,12 +17,14 @@
 
 ## Top 50 Most Used Functions
 
+A practical selection for accounting and finance work, not a measured usage ranking.
+
 ### Lookup & Reference (Most Critical)
 1. **VLOOKUP** - `=VLOOKUP(lookup_value, table, col_index, FALSE)` - Vertical lookup
-2. **XLOOKUP** - `=XLOOKUP(value, lookup_array, return_array)` - Modern lookup (365)
+2. **XLOOKUP** - `=XLOOKUP(value, lookup_array, return_array)` - Modern lookup (2021+ / 365)
 3. **INDEX** - `=INDEX(array, row, col)` - Get value at position
 4. **MATCH** - `=MATCH(value, array, 0)` - Find position
-5. **FILTER** - `=FILTER(array, criteria)` - Filter data (365)
+5. **FILTER** - `=FILTER(array, criteria)` - Filter data (2021+ / 365)
 
 ### Math & Aggregation
 6. **SUM** - `=SUM(A1:A10)` - Add numbers
@@ -36,7 +40,7 @@
 
 ### Logical Functions
 16. **IF** - `=IF(test, value_if_true, value_if_false)` - Conditional logic
-17. **IFS** - `=IFS(test1, value1, test2, value2, ...)` - Multiple conditions (365)
+17. **IFS** - `=IFS(test1, value1, test2, value2, ...)` - Multiple conditions (2019+)
 18. **AND** - `=AND(logical1, logical2, ...)` - All must be true
 19. **OR** - `=OR(logical1, logical2, ...)` - Any can be true
 20. **IFERROR** - `=IFERROR(value, value_if_error)` - Handle errors
@@ -72,7 +76,7 @@
 44. **MODE** - `=MODE.SNGL(A1:A10)` - Most frequent value
 45. **STDEV** - `=STDEV.S(A1:A10)` - Standard deviation
 
-### Array Functions (Excel 365)
+### Array Functions (Excel 2021+ / 365)
 46. **UNIQUE** - `=UNIQUE(array)` - Unique values
 47. **SORT** - `=SORT(array, col, order)` - Sort data
 48. **SORTBY** - `=SORTBY(array, by_array, order)` - Sort by another array
@@ -90,8 +94,8 @@
 **Cause:** Formula divides by zero or empty cell  
 **Solution:**
 ```excel
-=IFERROR(A1/B1, 0)                 // Return 0 instead of error
-=IF(B1=0, "", A1/B1)               // Return blank if denominator is 0
+=IF(B1=0, "", A1/B1)               // Preferred: return blank only when the denominator is 0
+=IFERROR(A1/B1, 0)                 // Hides every error, and 0 may be read as a real result
 ```
 
 ---
@@ -135,7 +139,7 @@
 **Solution:**
 - Fix formula to reference valid cells
 - Undo deletion if recent
-- Use named ranges (more resilient)
+- Reference ranges (`SUM(A1:A10)`) rather than single cells (`A1+A2+...`), so deleting one row does not break the formula
 
 **Common Causes:**
 - Deleted row/column referenced in formula
@@ -149,7 +153,7 @@
 **Cause:** Misspelled function, missing quotes, or undefined name  
 **Solution:**
 - Check function spelling
-- Verify function exists in your Excel version (IFS, XLOOKUP require 365)
+- Verify function exists in your Excel version (IFS needs 2019+; XLOOKUP needs 2021+; TEXTSPLIT and LAMBDA need 2024+)
 - Add quotes around text: `"text"` not `text`
 - Define named range if using one
 
@@ -166,7 +170,7 @@
 **Examples:**
 ```excel
 =SQRT(-1)                          // Error - can't take sqrt of negative
-=SQRT(ABS(A1))                     // Fix - use absolute value
+=SQRT(ABS(A1))                     // Only if the sign truly does not matter; otherwise find out why it is negative
 ```
 
 ---
@@ -178,6 +182,23 @@
 ```excel
 =SUM(A1 A10)                       // Error - missing colon
 =SUM(A1:A10)                       // Correct
+```
+
+---
+
+### #SPILL!
+**Meaning:** A dynamic array result has no room to spill (Excel 2021+ / 365)  
+**Cause:** Cells below or beside the formula are not empty, are merged, or the formula is inside a Table  
+**Solution:** Clear or move the blocking cells, or place the formula outside the Table
+
+---
+
+### #CALC!
+**Meaning:** Array calculation Excel cannot return, most often an empty array  
+**Cause:** FILTER found no rows and has no `if_empty` argument  
+**Solution:**
+```excel
+=FILTER(A2:C100, B2:B100>50, "None")
 ```
 
 ---
@@ -275,20 +296,28 @@
 
 ### Feature Availability
 
-| Feature | Excel 365 | Excel 2021 | Excel 2019 | Excel 2016 | Excel 2013 |
-|---------|-----------|------------|------------|------------|------------|
-| XLOOKUP | ✅ | ✅ | ❌ | ❌ | ❌ |
-| FILTER | ✅ | ✅ | ❌ | ❌ | ❌ |
-| SORT | ✅ | ✅ | ❌ | ❌ | ❌ |
-| UNIQUE | ✅ | ✅ | ❌ | ❌ | ❌ |
-| IFS | ✅ | ✅ | ✅ | ❌ | ❌ |
-| SWITCH | ✅ | ✅ | ✅ | ❌ | ❌ |
-| TEXTJOIN | ✅ | ✅ | ✅ | ❌ | ❌ |
-| CONCAT | ✅ | ✅ | ✅ | ❌ | ❌ |
-| MAXIFS/MINIFS | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Power Query | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Power Pivot | ✅ | ✅ | ✅ | ✅ (Pro+) | ✅ (Pro+) |
-| Dynamic Arrays | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Feature | Excel 365 | Excel 2024 | Excel 2021 | Excel 2019 | Excel 2016 | Excel 2013 |
+|---------|-----------|------------|------------|------------|------------|------------|
+| Security updates (Dec 2026) | ✅ | ✅ until Oct 9, 2029 | ❌ ended Oct 13, 2026 | ❌ ended Oct 14, 2025 | ❌ ended Oct 14, 2025 | ❌ ended |
+| XLOOKUP | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| FILTER | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| SORT | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| UNIQUE | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| IFS | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| SWITCH | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| TEXTJOIN | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| CONCAT | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| MAXIFS/MINIFS | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Power Query | ✅ | ✅ | ✅ | ✅ | ✅ | Add-in |
+| Power Pivot | ✅ | ✅ | ✅ | ✅ | ✅ (Pro+) | ✅ (Pro+) |
+| Dynamic Arrays | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| LET | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| LAMBDA, MAP, BYROW | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| TEXTSPLIT, TEXTBEFORE/AFTER | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| VSTACK, HSTACK, TAKE, DROP | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| GROUPBY, PIVOTBY, REGEX*, TRIMRANGE | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+Out-of-support versions still run but no longer receive security fixes, which matters if you handle client data. Sources: [Excel functions (alphabetical)](https://support.microsoft.com/en-us/excel/excel-functions-alphabetical), [Office 2016/2019 end of support](https://support.microsoft.com/en-us/office/system-requirements/end-of-support-for-office-2016-and-office-2019), [Office 2021 end of support](https://support.microsoft.com/en-us/office/system-requirements/end-of-support-for-office-2021), [Office 2024 FAQ](https://support.microsoft.com/en-us/office/lifecycle/office-2024-and-office-ltsc-2024-faq).
 
 ### Alternatives for Older Versions
 
@@ -327,7 +356,7 @@
 - ✅ Use absolute references ($) when copying formulas
 - ✅ Use named ranges for clarity and maintenance
 - ✅ Keep formulas simple - use helper columns if needed
-- ✅ Add error handling (IFERROR, IFNA)
+- ✅ Add error handling (IFNA for lookups; use IFERROR sparingly because it hides real errors)
 - ✅ Use exact match (FALSE/0) in lookups unless you need approximate
 - ✅ Document complex formulas with comments
 
@@ -343,14 +372,14 @@
 - ✅ Avoid entire column references if possible (A:A)
 - ✅ Limit use of volatile functions (NOW, TODAY, OFFSET, INDIRECT)
 - ✅ Use SUMIFS instead of SUMPRODUCT for simple criteria
-- ✅ Turn off automatic calculation for large workbooks
-- ✅ Use manual PivotTable refresh
+- ✅ Use manual calculation only when a workbook is too slow, and press F9 before relying on or sending results
+- ✅ Refresh PivotTables before relying on them
 - ✅ Limit conditional formatting rules
 
 ### Maintainability
 - ✅ Use consistent naming conventions
 - ✅ Color code for purpose (blue=input, black=formula, green=output)
-- ✅ Protect worksheets with formulas
+- ✅ Protect worksheets with formulas (prevents accidents; it is not security. Use a password to open/encrypt for confidential files)
 - ✅ Document assumptions and sources
 - ✅ Version control for important workbooks
 - ✅ Regular backups
@@ -386,20 +415,21 @@
 
 **3. Use Tables Instead of Ranges**
 ```excel
-// Slow
+// Includes everything on the sheet in those columns
 =VLOOKUP(A2, Sheet2!$A:$Z, 5, 0)
 
-// Faster (with Table)
+// Limited to the real data, and grows with it (Table)
 =VLOOKUP(A2, TableName, 5, 0)
 ```
 
 **4. Limit Array Formulas**
-- Use helper columns instead
-- In Excel 365, dynamic arrays are optimized
+- Use helper columns when one array formula repeats heavy work
+- In Excel 2021+ / 365, one spilled formula can replace many copied ones
 
 **5. Turn Off Automatic Calculation**
 - Formulas tab → Calculation Options → Manual
 - Calculate with F9 when needed
+- **Risk:** totals can be out of date with little or no warning, and the setting applies to every open workbook. Switch back to Automatic when done
 
 **6. Reduce Conditional Formatting**
 - Limit rules to necessary ranges only
@@ -408,21 +438,22 @@
 
 **7. Clean Up Workbook**
 - Delete unused worksheets
-- Clear unused formatting (select all, Clear Formats)
-- Remove external links if not needed
+- Delete unused rows and columns *beyond* your data to remove stray formatting. Do not run Clear Formats on the whole sheet: it also wipes date, currency and text formats
+- Remove external links if not needed (Break Link turns the formulas into fixed values and cannot be undone, so save a copy first)
 - Save as new file to reduce size
 
 **8. Use Efficient Lookups**
 ```excel
-// Slow - VLOOKUP in large data
+// VLOOKUP - reads the whole table; breaks if columns move
 =VLOOKUP(A2, LargeTable, 10, 0)
 
-// Faster - INDEX/MATCH
+// INDEX/MATCH - reads only the two columns needed
 =INDEX(ReturnColumn, MATCH(A2, LookupColumn, 0))
 
-// Fastest - XLOOKUP (365)
+// XLOOKUP - clearest; exact match by default (2021+ / 365)
 =XLOOKUP(A2, LookupColumn, ReturnColumn)
 ```
+Exact-match speed is similar for all three. Test on your own data before rewriting formulas for speed.
 
 ---
 
@@ -453,4 +484,4 @@
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**

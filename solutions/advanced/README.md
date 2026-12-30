@@ -1,12 +1,16 @@
 # Advanced Excel Techniques
 
-> **Power user formulas, dynamic arrays, automation, and expert-level solutions**
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
+> **Dynamic arrays, custom functions, array formulas, and 3D references**
+
+> **Copying formulas:** Text after `//` or `→`, and labels in front of the `=`, are notes. Copy only from the `=` to the end of the formula. "2021+ / 365" means Excel 2021, 2024, and Microsoft 365.
 
 ## Quick Solutions
 
 | I want to... | Solution |
 |--------------|----------|
-| Create dynamic ranges | [Dynamic Arrays](#dynamic-arrays-excel-365) |
+| Create dynamic ranges | [Dynamic Arrays](#dynamic-arrays-excel-2021--365) |
 | Build dependent dropdowns | [Cascading Dropdowns](#cascading-dropdowns) |
 | Create unique lists | [Unique Values](#extract-unique-values) |
 | Sort with formulas | [Formula-Based Sorting](#sort-with-formulas) |
@@ -19,16 +23,16 @@
 
 ---
 
-## Dynamic Arrays (Excel 365)
+## Dynamic Arrays (Excel 2021+ / 365)
 
 ### What Are Dynamic Arrays?
-Formulas that return multiple values and automatically "spill" into adjacent cells.
+Formulas that return multiple values and automatically "spill" into adjacent cells. If a cell in the spill area is not empty, you get `#SPILL!`. `TAKE`, `DROP`, `CHOOSECOLS`, `TEXTSPLIT`, and `LAMBDA` need Excel 2024+ / 365.
 
 ### Key Dynamic Array Functions
 
 | Function | Purpose | Example |
 |----------|---------|---------|
-| FILTER | Filter rows by criteria | `=FILTER(A:D, B:B="Sales")` |
+| FILTER | Filter rows by criteria | `=FILTER(A2:D100, B2:B100="Sales")` |
 | SORT | Sort data | `=SORT(A1:C10, 2, -1)` |
 | SORTBY | Sort by another column | `=SORTBY(A1:B10, C1:C10)` |
 | UNIQUE | Extract unique values | `=UNIQUE(A1:A100)` |
@@ -41,7 +45,7 @@ Basic:           =FILTER(A2:D100, B2:B100="North")
 Multiple AND:    =FILTER(A2:D100, (B2:B100="North")*(C2:C100>1000))
 Multiple OR:     =FILTER(A2:D100, (B2:B100="North")+(B2:B100="South"))
 With Default:    =FILTER(A2:D100, B2:B100="North", "No results")
-Select Columns:  =FILTER(CHOOSECOLS(A2:D100,1,3), B2:B100="North")
+Select Columns (2024+): =FILTER(CHOOSECOLS(A2:D100,1,3), B2:B100="North")
 ```
 
 ### SORT and SORTBY
@@ -56,7 +60,7 @@ Sort by external col:  =SORTBY(A1:B10, C1:C10, -1)
 ```excel
 Unique column:         =UNIQUE(A2:A100)
 Unique rows:           =UNIQUE(A2:C100)
-Unique by column:      =UNIQUE(A2:C100, FALSE, FALSE)
+Unique columns:        =UNIQUE(A2:F2, TRUE)
 Exactly once only:     =UNIQUE(A2:A100, FALSE, TRUE)
 ```
 
@@ -66,19 +70,20 @@ Numbers 1-10:          =SEQUENCE(10)
 Row numbers:           =SEQUENCE(ROWS(A1:A100))
 Dates (next 7 days):   =SEQUENCE(7, 1, TODAY(), 1)
 Times (hourly):        =SEQUENCE(24, 1, 0, 1/24)
-Multiplication table:  =SEQUENCE(10, 10, 1, 1) * SEQUENCE(1, 10, 1, 1)
+Multiplication table:  =SEQUENCE(10) * SEQUENCE(1, 10)
 ```
 
 ### Combining Dynamic Functions
 ```excel
-Top 5 by sales:
+Top 5 by sales (Excel 2024+ / 365):
 =TAKE(SORT(FILTER(A2:C100, B2:B100="North"), 3, -1), 5)
 
 Unique sorted list:
 =SORT(UNIQUE(A2:A100))
 
 Filter and count:
-=ROWS(FILTER(A2:A100, B2:B100="Active"))
+=ROWS(FILTER(A2:A100, B2:B100="Active"))      → #CALC! if none match
+=COUNTIF(B2:B100, "Active")                   → Simpler, returns 0 if none match
 ```
 
 ---
@@ -108,16 +113,22 @@ Create a dropdown where choices depend on another dropdown selection.
 2. Allow: List
 3. Source: `=INDIRECT(B1)`
 
-### Dynamic with FILTER (Excel 365)
+The text in B1 must match a named range exactly. Names cannot contain spaces, so for a category such as "Frozen Food", name the range `Frozen_Food` and use `=INDIRECT(SUBSTITUTE(B1," ","_"))`. Changing B1 later does not clear an old choice in C1, so recheck it.
+
+### Dynamic with FILTER (Excel 2021+ / 365)
+A data validation list does not accept a `FILTER` formula directly. Put the formula in a helper cell and point the list at its spill range.
+
 ```excel
-Source for dropdown 2: =FILTER(Items, Categories=B1)
+Helper cell H2:         =FILTER(Items, ItemCategory=B1, "No items")
+Source for dropdown 2:  =$H$2#
 ```
+`Items` and `ItemCategory` are two columns of the same length, with one row per item.
 
 ---
 
 ## Extract Unique Values
 
-### UNIQUE Function (Excel 365)
+### UNIQUE Function (Excel 2021+ / 365)
 ```excel
 =UNIQUE(A2:A100)                    → Unique values
 =UNIQUE(A2:B100)                    → Unique row combinations
@@ -128,19 +139,20 @@ Source for dropdown 2: =FILTER(Items, Categories=B1)
 ```excel
 =IFERROR(INDEX($A$2:$A$100, MATCH(0, COUNTIF($C$1:C1, $A$2:$A$100), 0)), "")
 ```
-(Enter as array formula, copy down)
+(Enter in C2 with Ctrl+Shift+Enter, then copy down. C1 holds a header. The source range must have no blank cells.)
 
 ### Count Unique Values
 ```excel
-Excel 365:  =ROWS(UNIQUE(A2:A100))
-Legacy:     =SUMPRODUCT(1/COUNTIF(A2:A100, A2:A100))
+2021+ / 365:  =ROWS(UNIQUE(FILTER(A2:A100, A2:A100<>"")))
+Any version:  =SUMPRODUCT((A2:A100<>"")/COUNTIF(A2:A100, A2:A100&""))
 ```
+Both versions ignore blank cells. If every cell is blank, the first returns `#CALC!`.
 
 ---
 
 ## Sort with Formulas
 
-### SORT Function (Excel 365)
+### SORT Function (Excel 2021+ / 365)
 ```excel
 =SORT(range, sort_index, sort_order, by_col)
 ```
@@ -155,9 +167,10 @@ By multiple columns:    =SORT(A2:C10, {1,2}, {1,-1})
 ### Legacy Sort (Using INDEX/MATCH)
 Rank first, then retrieve:
 ```excel
-Rank:  =SUMPRODUCT((B$2:B$100>B2)*1)+1
+Rank:  =COUNTIF(B$2:B$100, ">"&B2) + COUNTIF(B$2:B2, B2)
 Sort:  =INDEX($A$2:$A$100, MATCH(ROW()-1, RankColumn, 0))
 ```
+The second `COUNTIF` gives tied values different ranks. Without it, `MATCH` returns #N/A for the skipped rank. The sort formula assumes the results start in row 2.
 
 ### SORTBY for External Criteria
 ```excel
@@ -170,7 +183,7 @@ Sort Names by Scores descending.
 ## LAMBDA Custom Functions
 
 ### What is LAMBDA?
-Create your own reusable functions without VBA.
+Create your own reusable functions without VBA. Needs Excel 2024+ / 365. LAMBDA is **not** in Excel 2021, so a workbook that uses it will not recalculate there.
 
 ### Basic Syntax
 ```excel
@@ -203,13 +216,13 @@ Formula: =LAMBDA(score, IF(score>=90,"A",IF(score>=80,"B",IF(score>=70,"C","F"))
 Usage: =GRADE(85)   → "B"
 ```
 
-### LET Function (Named Variables)
+### LET Function (Named Variables, Excel 2021+ / 365)
 ```excel
 =LET(
     data, A2:A100,
     avg, AVERAGE(data),
-    stdev, STDEV.S(data),
-    FILTER(data, ABS(data-avg) <= 2*stdev)
+    sd, STDEV.S(data),
+    FILTER(data, ABS(data-avg) <= 2*sd)
 )
 ```
 (Filter values within 2 standard deviations)
@@ -219,7 +232,7 @@ Usage: =GRADE(85)   → "B"
 ## Array Formulas
 
 ### Enter Array Formulas
-- **Excel 365:** Just press Enter (auto-spill)
+- **Excel 2021+ / 365:** Just press Enter (auto-spill)
 - **Legacy:** Press Ctrl+Shift+Enter
 
 ### Classic Array Examples
@@ -243,6 +256,7 @@ Usage: =GRADE(85)   → "B"
 ```excel
 =SUM(IF(ISERROR(A1:A100), 0, A1:A100))
 ```
+This leaves the error cells out of the total. Find out why they are errors before you rely on it.
 
 ### Comparing Arrays
 ```excel
@@ -290,8 +304,8 @@ Count matches: =SUM(--(A1:A10 = B1:B10))
 ```excel
 TRUE = 1, FALSE = 0
 
-Count where both conditions: =SUM((A:A="Yes")*(B:B>100))
-Count where either condition: =SUM(SIGN((A:A="Yes")+(B:B>100)))
+Count where both conditions: =SUM((A2:A100="Yes")*(B2:B100>100))
+Count where either condition: =SUM(SIGN((A2:A100="Yes")+(B2:B100>100)))
 ```
 
 ---
@@ -311,13 +325,15 @@ Sums cell B5 from all sheets between Sheet1 and Sheet12.
 
 ### Count Across Sheets
 ```excel
-=SUM(Sheet1:Sheet12!A:A)
+=COUNT(Sheet1:Sheet12!A:A)
 ```
 
 ### 3D Reference Requirements
 - Sheets must be contiguous (next to each other)
 - Same cell reference on each sheet
-- Works with: SUM, AVERAGE, COUNT, MAX, MIN, PRODUCT
+- Works with: SUM, AVERAGE, COUNT, COUNTA, MAX, MIN, PRODUCT
+- Does not work with: SUMIF, SUMIFS, COUNTIF, or SUMPRODUCT
+- Moving a sheet into or out of the range changes the total without any warning
 
 ---
 
@@ -360,7 +376,7 @@ When data is formatted as Table (Ctrl+T):
 
 ### Check Before Calculate
 ```excel
-=IF(B1=0, 0, A1/B1)                    → Prevent #DIV/0!
+=IF(B1=0, "n/a", A1/B1)                → Prevent #DIV/0! without showing a false 0
 =IF(ISBLANK(A1), "", your_formula)     → Handle blanks
 =IF(ISNUMBER(A1), A1*2, 0)             → Verify type
 ```
@@ -376,6 +392,7 @@ When data is formatted as Table (Ctrl+T):
 ```excel
 =IFERROR(INDIRECT("'"&SheetName&"'!A1"), "Sheet not found")
 ```
+`INDIRECT` also fails when it points to another workbook that is closed.
 
 ### Validate Inputs
 ```excel
@@ -435,6 +452,8 @@ Where A1 contains named range name.
 ### Options
 | Opt | Ignores |
 |-----|---------|
+| 0-3 | Nested SUBTOTAL and AGGREGATE functions, alone (0) or with hidden rows (1), errors (2), or both (3) |
+| 4 | Nothing |
 | 5 | Hidden rows |
 | 6 | Error values |
 | 7 | Hidden rows and errors |
@@ -450,12 +469,12 @@ Where A1 contains named range name.
 
 ## Performance Tips for Complex Formulas
 
-1. **Use Tables** - Auto-expanding, faster than whole-column references
+1. **Use Tables** - Ranges expand as you add rows, with no need for whole-column references
 2. **Avoid Volatile Functions** - INDIRECT, OFFSET, NOW, RAND recalculate constantly
 3. **Replace OFFSET with INDEX** - INDEX is non-volatile
 4. **Limit Array Size** - Don't use A:A when A1:A1000 works
 5. **Use Helper Columns** - Break complex formulas into steps
-6. **Manual Calculation** - For large workbooks, use Formulas → Calculation Options → Manual
+6. **Manual Calculation** - For large workbooks, use Formulas → Calculation Options → Manual. Press F9 before you read, print, or save results. In Manual mode the numbers on screen can be out of date
 
 ---
 

@@ -1,6 +1,8 @@
 # Cost of Goods Sold Audit VBA
 
-> **COGS Testing** - Complete VBA for auditing cost of goods sold per GAAS/GAAP
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
+> **COGS Testing** - VBA starting points for auditing cost of goods sold per GAAS/GAAP
 
 ---
 
@@ -11,7 +13,7 @@
 | **GL Accounts** | 5000-5999 (typically) |
 | **Assertions** | Occurrence, Accuracy, Cutoff, Classification |
 | **Risk Level** | Moderate-High (inventory costing, cutoff) |
-| **Key Standards** | ASC 330 (Inventory), ASC 606 (Matching) |
+| **Key Standards** | ASC 330 (Inventory), ASC 705 (Cost of Sales and Services) |
 
 ---
 
@@ -20,8 +22,10 @@
 ### Input Sheet 1: `GL_Detail`
 General ledger detail for COGS accounts
 
+Export the ledger **before** year-end closing entries; closing entries zero out the income statement accounts and every total here.
+
 ### Input Sheet 2: `COGS_Detail`
-Cost of goods sold detail by category
+Cost of goods sold detail by category (for your own comparison; the macro below does not read this sheet)
 
 | Column | Header | Example |
 |--------|--------|---------|
@@ -55,13 +59,12 @@ Sub AuditCOGS()
     '
     ' INPUTS REQUIRED:
     '   - Sheet "GL_Detail" with COGS transactions
-    '   - Sheet "COGS_Detail" with COGS breakdown
+    '   - Sheet "COGS_Detail" with COGS breakdown (reference only; not read)
     '   - Sheet "Purchases" for cutoff testing
     '
     ' OUTPUTS:
     '   - Creates "COGS_Audit" worksheet
-    '   - Analyzes gross margin
-    '   - Tests inventory equation
+    '   - Sets up gross margin and inventory equation templates
     '   - Performs cutoff testing
     '
     ' ASSERTIONS TESTED:
@@ -69,6 +72,10 @@ Sub AuditCOGS()
     '   - Accuracy (amounts correct)
     '   - Cutoff (proper period)
     '================================================
+
+    ' PERIOD END - SET THIS for each engagement (default: last completed calendar year-end)
+    Dim yearEnd As Date
+    yearEnd = DateSerial(Year(Date) - 1, 12, 31)
 
     Dim wsGL As Worksheet
     Dim wsCOGS As Worksheet
@@ -91,9 +98,12 @@ Sub AuditCOGS()
     End If
 
     ' Create audit worksheet
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("COGS_Audit").Delete
+    Set wsAudit = ThisWorkbook.Sheets("COGS_Audit")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "COGS_Audit"
@@ -105,7 +115,7 @@ Sub AuditCOGS()
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
 
-        .Range("A2").Value = "Period: " & Format(DateSerial(Year(Date), 12, 31), "mmmm d, yyyy")
+        .Range("A2").Value = "Period: " & Format(yearEnd, "mmmm d, yyyy")
         .Range("A3").Value = "Prepared: " & Environ("USERNAME") & " on " & Now
 
         auditRow = 5
@@ -134,7 +144,7 @@ Sub AuditCOGS()
             acctNum = CStr(wsGL.Cells(i, 3).Value)
 
             ' COGS accounts (5xxx) - debit balance
-            If Left(acctNum, 1) = "5" Then
+            If Left(acctNum, 1) = "5" And InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 acctName = wsGL.Cells(i, 4).Value
                 acctAmt = wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
 
@@ -198,7 +208,7 @@ Sub AuditCOGS()
         .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
         auditRow = auditRow + 1
 
-        .Cells(auditRow, 1).Value = "Add: Purchases"
+        .Cells(auditRow, 1).Value = "Add: Purchases (plus labor and overhead if manufacturing)"
         .Cells(auditRow, 2).Value = "[Input]"
         .Cells(auditRow, 2).Interior.Color = RGB(255, 255, 204)
         auditRow = auditRow + 1
@@ -210,7 +220,7 @@ Sub AuditCOGS()
 
         .Cells(auditRow, 1).Value = "Calculated COGS"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Formula]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 3 & ")+N(B" & auditRow - 2 & ")-N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Per GL"
@@ -220,7 +230,7 @@ Sub AuditCOGS()
 
         .Cells(auditRow, 1).Value = "Difference"
         .Cells(auditRow, 1).Font.Bold = True
-        .Cells(auditRow, 2).Value = "[Formula]"
+        .Cells(auditRow, 2).Formula = "=N(B" & auditRow - 2 & ")-N(B" & auditRow - 1 & ")"
         auditRow = auditRow + 1
 
         .Cells(auditRow, 1).Value = "Status"
@@ -299,13 +309,10 @@ Sub AuditCOGS()
         lastRow = wsGL.Cells(wsGL.Rows.Count, "A").End(xlUp).Row
         For i = 2 To lastRow
             acctNum = CStr(wsGL.Cells(i, 3).Value)
-            If Left(acctNum, 1) = "5" Then
+            If Left(acctNum, 1) = "5" And InAuditYear(wsGL.Cells(i, 1).Value, yearEnd) Then
                 Dim trxDate As Date
-                On Error Resume Next
-                trxDate = wsGL.Cells(i, 1).Value
-                On Error GoTo 0
-
-                If IsDate(trxDate) Then
+                If IsDate(wsGL.Cells(i, 1).Value) Then
+                    trxDate = wsGL.Cells(i, 1).Value
                     Dim mo As Integer
                     mo = Month(trxDate)
                     monthCOGS(mo) = monthCOGS(mo) + wsGL.Cells(i, 6).Value - wsGL.Cells(i, 7).Value
@@ -361,19 +368,17 @@ Sub AuditCOGS()
             Dim cutStart As Long
             cutStart = auditRow
 
-            Dim yearEnd As Date
-            yearEnd = DateSerial(Year(Date), 12, 31)
-
             lastRow = wsPurch.Cells(wsPurch.Rows.Count, "A").End(xlUp).Row
             For i = 2 To lastRow
                 Dim invDate As Date
                 Dim rcptDate As Date
                 Dim recPeriod As String
 
-                On Error Resume Next
-                invDate = wsPurch.Cells(i, 3).Value
-                rcptDate = wsPurch.Cells(i, 4).Value
-                On Error GoTo 0
+                ' A missing date is treated as period end so the row is listed, not skipped
+                invDate = yearEnd
+                rcptDate = yearEnd
+                If IsDate(wsPurch.Cells(i, 3).Value) Then invDate = wsPurch.Cells(i, 3).Value
+                If IsDate(wsPurch.Cells(i, 4).Value) Then rcptDate = wsPurch.Cells(i, 4).Value
 
                 recPeriod = wsPurch.Cells(i, 6).Value
 
@@ -383,21 +388,25 @@ Sub AuditCOGS()
 
                     .Cells(auditRow, 1).Value = wsPurch.Cells(i, 1).Value
                     .Cells(auditRow, 2).Value = wsPurch.Cells(i, 2).Value
-                    .Cells(auditRow, 3).Value = invDate
-                    .Cells(auditRow, 4).Value = rcptDate
+                    .Cells(auditRow, 3).Value = wsPurch.Cells(i, 3).Value
+                    .Cells(auditRow, 4).Value = wsPurch.Cells(i, 4).Value
                     .Cells(auditRow, 5).Value = wsPurch.Cells(i, 5).Value
 
                     .Cells(auditRow, 6).Value = recPeriod
 
-                    ' Check cutoff - should be recorded when received
+                    ' Check cutoff - assumes title passes on receipt (FOB destination).
+                    ' For FOB shipping point, compare the ship date instead.
                     Dim shouldBe As String
                     If rcptDate <= yearEnd Then
-                        shouldBe = "2024"
+                        shouldBe = CStr(Year(yearEnd))      ' Fiscal year named for the year it ends in
                     Else
-                        shouldBe = "2025"
+                        shouldBe = CStr(Year(yearEnd) + 1)
                     End If
 
-                    If CStr(recPeriod) = shouldBe Then
+                    If Not IsDate(wsPurch.Cells(i, 4).Value) Then
+                        .Cells(auditRow, 7).Value = "NO RECEIPT DATE"
+                        .Cells(auditRow, 7).Interior.Color = RGB(255, 199, 206)
+                    ElseIf CStr(recPeriod) = shouldBe Then
                         .Cells(auditRow, 7).Value = "CORRECT"
                         .Cells(auditRow, 7).Interior.Color = RGB(198, 239, 206)
                     Else
@@ -441,7 +450,7 @@ Sub AuditCOGS()
         auditRow = auditRow + 1
         .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Gross margin analysis (manual)"
         auditRow = auditRow + 1
-        .Cells(auditRow, 1).Value = "  " & ChrW(9744) & " Purchase cutoff testing (manual)"
+        .Cells(auditRow, 1).Value = "  " & IIf(wsPurch Is Nothing, ChrW(9744), ChrW(10003)) & " Purchase cutoff testing"
         auditRow = auditRow + 2
 
         .Cells(auditRow, 1).Value = "CONCLUSION:"
@@ -461,11 +470,23 @@ Sub AuditCOGS()
            "Total COGS: " & Format(totalCOGS, "$#,##0"), vbInformation
 
 End Sub
+
+' Helper: True when a GL line falls inside the 12 months ending on the period end.
+' Lines with no valid date are included rather than silently dropped.
+Private Function InAuditYear(ByVal glDate As Variant, ByVal periodEnd As Date) As Boolean
+    If IsDate(glDate) Then
+        InAuditYear = (CDate(glDate) >= DateAdd("yyyy", -1, periodEnd + 1) And CDate(glDate) < periodEnd + 1)
+    Else
+        InAuditYear = True
+    End If
+End Function
 ```
 
 ---
 
 ## Output Examples
+
+> **Before relying on this output:** the layouts below are simplified illustrations with made-up data; the macro's own column headings and wording differ in places. A "PASS", "OK" or "RECONCILED" flag means only that two inputs agreed. It is not audit evidence that the inputs are right, and it does not replace the manual procedures listed as open.
 
 ### COGS_Audit Worksheet
 
@@ -475,7 +496,7 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │ COST OF GOODS SOLD - AUDIT WORKPAPER                                                │
 │ Period: December 31, 2024                                                           │
-│ Prepared: AUDITOR on 12/15/2024 4:00:00 PM                                         │
+│ Prepared: AUDITOR on 02/15/2025 4:00:00 PM                                         │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -503,7 +524,7 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 │ TEST 2: INVENTORY EQUATION TEST                                             │
 ├─────────────────────────────────────────┬───────────────────────────────────┤
 │ Beginning Inventory                     │ [Input]                       ▓▓▓ │
-│ Add: Purchases                          │ [Input]                       ▓▓▓ │
+│ Add: Purchases (plus labor and overhead)│ [Input]                       ▓▓▓ │
 │ Less: Ending Inventory                  │ [Input]                       ▓▓▓ │
 ├─────────────────────────────────────────┼───────────────────────────────────┤
 │ Calculated COGS                         │ [Formula]                         │
@@ -546,7 +567,7 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 │ Sep          │ $598,000       │ $920,000       │ 35.0%           │ ✓                │
 │ Oct          │ $611,000       │ $940,000       │ 35.0%           │ ✓                │
 │ Nov          │ $627,200       │ $980,000       │ 36.0%           │ ✓                │
-│ Dec          │ $595,400       │ $1,090,000     │ 45.4%           │ ⚠ HIGH           │
+│ Dec          │ $595,400       │ $990,000       │ 39.9%           │ ⚠ HIGH           │
 ├──────────────┼────────────────┼────────────────┼─────────────────┼──────────────────┤
 │ TOTAL        │ $7,000,000     │ $10,900,000    │ 35.8%           │                  │
 └──────────────┴────────────────┴────────────────┴─────────────────┴──────────────────┘
@@ -566,7 +587,7 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 │ PO-2024-0961   │ Gamma Industries    │ 12/31/2024 │ 12/31/2024 │ $27,000    │ 2024     │ ✓ CORRECT          │
 │ PO-2025-0003   │ Beta Corp           │ 01/02/2025 │ 12/29/2024 │ $51,000    │ 2025     │ ✗ CUTOFF ERROR     │
 └────────────────┴─────────────────────┴────────────┴────────────┴────────────┴──────────┴────────────────────┘
-  ✗ = Should be recorded when goods received (title passes)
+  ✗ = Recorded in a different year from receipt (assumes title passes on receipt, FOB destination)
 ```
 
 **AUDIT SUMMARY**
@@ -581,7 +602,7 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 │   ✓ Monthly trend analysis                                                  │
 │   ☐ Inventory equation test (manual)                                        │
 │   ☐ Gross margin analysis (manual)                                          │
-│   ☐ Purchase cutoff testing (manual)                                        │
+│   ✓ Purchase cutoff testing                                                 │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │ CONCLUSION: [Document conclusion]                                           │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -591,7 +612,9 @@ The `AuditCOGS` procedure generates a comprehensive worksheet:
 
 ## COGS Components Analysis
 
-| Component | Typical % | Audit Focus |
+Percentages are rough illustrations for a manufacturer, not benchmarks; compare to the entity's own history and industry data.
+
+| Component | Illustrative % | Audit Focus |
 |-----------|----------|-------------|
 | **Direct Materials** | 40-60% | Pricing, quantities, cutoff |
 | **Direct Labor** | 15-30% | Payroll testing, allocation |
@@ -614,9 +637,12 @@ Sub AnalyzeStandardCostVariances()
     Dim wsAudit As Worksheet
     Dim auditRow As Long
 
+    ' Excel asks before deleting a prior copy (any notes typed on it are lost). Cancel keeps it and stops the macro.
     On Error Resume Next
     ThisWorkbook.Sheets("Cost_Variances").Delete
+    Set wsAudit = ThisWorkbook.Sheets("Cost_Variances")
     On Error GoTo 0
+    If Not wsAudit Is Nothing Then Exit Sub
 
     Set wsAudit = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.Count))
     wsAudit.Name = "Cost_Variances"

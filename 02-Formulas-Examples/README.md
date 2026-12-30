@@ -1,5 +1,7 @@
 # 🧮 Formulas & Examples - Practical Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Real-world formula patterns and examples for common Excel tasks**
 
 ## 📋 Table of Contents
@@ -58,6 +60,8 @@
 3. **Multiplication** * and **Division** /
 4. **Addition** + and **Subtraction** -
 
+A leading minus sign is applied *before* the exponent in Excel: `=-2^2` returns 4, not -4. Write `=-(2^2)` for -4.
+
 **Example:**
 ```excel
 =2+3*4              → 14 (multiply first)
@@ -93,6 +97,7 @@
 ```excel
 =(New-Old)/Old                  // Growth rate
 =(B2-A2)/A2                     // Example
+=IF(A2=0, "n/a", (B2-A2)/ABS(A2))  // Handles a zero or negative prior amount
 ```
 
 **Markup/Margin:**
@@ -211,7 +216,7 @@
 
 **Count Unique Values:**
 ```excel
-=SUMPRODUCT(1/COUNTIF(A1:A100, A1:A100))
+=SUMPRODUCT((A1:A100<>"")/COUNTIF(A1:A100, A1:A100&""))   // Ignores blanks
 ```
 
 **Conditional Average:**
@@ -225,12 +230,12 @@
 
 ### What Are Array Formulas?
 
-**Pre-Excel 365:**
+**Excel 2019 and earlier:**
 - Enter with **Ctrl+Shift+Enter**
 - Shows {curly braces} in formula bar
 - Single formula processes array
 
-**Excel 365:**
+**Excel 2021+ / 365:**
 - Dynamic arrays (auto-spill)
 - No Ctrl+Shift+Enter needed
 - Results spill to multiple cells
@@ -241,7 +246,7 @@
 ```excel
 =SUM(A1:A10*B1:B10)
 // Multiplies each pair, then sums
-// Pre-365: Ctrl+Shift+Enter
+// Excel 2019 and earlier: Ctrl+Shift+Enter
 ```
 
 **Multi-Criteria Count:**
@@ -252,10 +257,14 @@
 
 **Unique Count with Criteria:**
 ```excel
-=SUM(IF(COUNTIFS(A:A, A:A, B:B, "North")=1, 1, 0))
+=IFERROR(ROWS(UNIQUE(FILTER(A2:A100, B2:B100="North"))), 0)
+// Distinct A values where B is "North" (Excel 2021+ / 365)
+
+=SUM(IF(B2:B100="North", 1/COUNTIFS(A2:A100, A2:A100, B2:B100, "North"), 0))
+// Older versions: Ctrl+Shift+Enter; no blanks in A on "North" rows
 ```
 
-### Dynamic Array Functions (Excel 365)
+### Dynamic Array Functions (Excel 2021+ / 365)
 
 **FILTER:**
 ```excel
@@ -304,8 +313,8 @@
 **Total Interest Paid:**
 ```excel
 =(PMT(rate/12, months, -loan)*months)-loan
-=($1,073.64*360)-200000
-// $186,511.57 total interest
+=(PMT(5%/12, 360, -200000)*360)-200000
+// $186,511.57 total interest (unrounded payment; a real schedule rounds each payment to the cent)
 ```
 
 **Principal and Interest Breakdown:**
@@ -320,7 +329,7 @@
 ```excel
 =FV(rate/12, months, -monthly_payment, 0)
 =FV(6%/12, 360, -500, 0)
-// $502,257.91 (save $500/mo for 30 years at 6%)
+// $502,257.52 (save $500/mo for 30 years at 6%)
 ```
 
 **Present Value:**
@@ -333,15 +342,16 @@
 **Net Present Value:**
 ```excel
 =NPV(discount_rate, value1, value2, ...)
-=NPV(10%, B2:B11)-A1
-// NPV of cash flows minus initial investment
+=NPV(10%, B2:B11)+B1
+// B1 = initial investment today, entered as a negative; B2:B11 = cash flows at the END of years 1-10
+// NPV discounts its first value by one period, so keep the time-0 amount outside the function
 ```
 
 **Internal Rate of Return:**
 ```excel
 =IRR(values, [guess])
-=IRR(A1:A11, 0.1)
-// Annual return rate
+=IRR(B1:B11, 0.1)
+// Same layout. Rate per period (annual if flows are annual); for irregular dates use XIRR
 ```
 
 ---
@@ -370,7 +380,8 @@
 **Business Days Between:**
 ```excel
 =NETWORKDAYS(StartDate, EndDate, [Holidays])
-=NETWORKDAYS(A2, B2, Holidays!A:A)
+=NETWORKDAYS(A2, B2, Holidays!$A$2:$A$20)
+// Counts both the start and end date
 ```
 
 ### Date Manipulation
@@ -404,7 +415,7 @@
 =MONTH(A2)                      // 12
 =DAY(A2)                        // 14
 =TEXT(A2, "MMMM")              // "December"
-=TEXT(A2, "DDDD")              // "Saturday"
+=TEXT(A2, "DDDD")              // "Sunday"
 ```
 
 **Quarter:**
@@ -427,7 +438,7 @@
 
 **Is Overdue:**
 ```excel
-=AND(A2<TODAY(), B2<>"Complete")
+=AND(A2<>"", A2<TODAY(), B2<>"Complete")
 ```
 
 **Days Until:**
@@ -487,6 +498,7 @@
 **Extract Numbers from Text:**
 ```excel
 =SUMPRODUCT(MID(0&A2, LARGE(INDEX(ISNUMBER(--MID(A2, ROW($1:$25), 1))*ROW($1:$25), 0), ROW($1:$25))+1, 1)*10^ROW($1:$25)/10)
+// First 25 characters; returns a number, so leading zeros are lost
 ```
 
 ### Cleaning Text
@@ -501,16 +513,18 @@
 =TRIM(CLEAN(A2))
 ```
 
-**Remove Non-Numeric:**
+**Remove Phone Punctuation:**
 ```excel
-=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2, "-", ""), "(", ""), ")", "")
-// Clean phone number
+=SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2, "-", ""), "(", ""), ")", ""), " ", "")
+// Clean phone number: "(555) 123-4567" → "5551234567"
+=REGEXREPLACE(A2, "[^0-9]", "")
+// Remove everything except digits (Microsoft 365 only)
 ```
 
 **Proper Case Fix:**
 ```excel
-=PROPER(LOWER(A2))
-// Better than PROPER alone for all-caps
+=PROPER(A2)
+// Works on all-caps too. Check names such as "McDonald" and "LLC" afterward
 ```
 
 ---
@@ -556,7 +570,7 @@
 // Lookup in C, return from A
 ```
 
-### XLOOKUP (Excel 365)
+### XLOOKUP (Excel 2021+ / 365)
 
 **Basic:**
 ```excel
@@ -565,8 +579,8 @@
 
 **Multiple Columns:**
 ```excel
-=XLOOKUP(A2, IDs, B1:E100)
-// Returns entire row
+=XLOOKUP(G2, A2:A100, B2:E100)
+// Returns columns B:E from the first matching row
 ```
 
 **Last Occurrence:**
@@ -626,7 +640,7 @@
 
 **Count Unique:**
 ```excel
-=SUMPRODUCT(1/COUNTIF(A1:A100, A1:A100))
+=SUMPRODUCT((A1:A100<>"")/COUNTIF(A1:A100, A1:A100&""))   // Ignores blanks
 ```
 
 ### AVERAGEIF/AVERAGEIFS
@@ -666,7 +680,8 @@
 
 **Weekend Highlighting:**
 ```excel
-=WEEKDAY(A2, 2)>5
+=AND(A2<>"", WEEKDAY(A2, 2)>5)
+// Without the blank test, empty cells are treated as Saturdays
 ```
 
 ### Data Validation Formulas
@@ -683,7 +698,8 @@
 
 **Email Validation:**
 ```excel
-=AND(LEN(A2)>0, ISNUMBER(FIND("@", A2)), ISNUMBER(FIND(".", A2)))
+=AND(ISNUMBER(FIND("@", A2)), ISNUMBER(FIND(".", A2, FIND("@", A2))))
+// Rough format check only
 ```
 
 ### Dynamic Named Ranges
@@ -737,4 +753,4 @@
 
 ---
 
-**[⬆ Back to Main README](../../README.md)**
+**[⬆ Back to Main README](../README.md)**
