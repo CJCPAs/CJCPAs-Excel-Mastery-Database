@@ -1,5 +1,7 @@
 # 🧮 Formulas & Examples - Practical Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Real-world formula patterns and examples for common Excel tasks**
 
 ## 📋 Table of Contents

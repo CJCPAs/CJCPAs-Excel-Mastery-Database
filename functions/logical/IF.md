@@ -1,5 +1,7 @@
 # IF
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Makes a decision: checks if something is true, and returns one value if yes, a different value if no. Like asking "Is it raining? If yes, take an umbrella. If no, wear sunglasses."
 

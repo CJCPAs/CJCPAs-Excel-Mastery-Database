@@ -1,5 +1,7 @@
 # Interest Expense Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Interest Testing** - VBA starting points for auditing interest expense and accrued interest per GAAS/GAAP (ASC 835)
 
 ---

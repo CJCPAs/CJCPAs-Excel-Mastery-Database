@@ -1,5 +1,7 @@
 # Stockholders' Equity Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Equity Testing** - VBA starting points for auditing stockholders' equity per GAAS/GAAP
 
 ---

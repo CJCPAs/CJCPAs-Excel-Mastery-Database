@@ -1,5 +1,7 @@
 # Text Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Manipulate, extract, and format text data**
 
 ## Function Quick Reference

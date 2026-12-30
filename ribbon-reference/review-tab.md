@@ -1,5 +1,7 @@
 # Review Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Proofing, comments, protection, and workbook tracking**
 
 **Ribbon Access:** Press **Alt+R** to activate Review tab

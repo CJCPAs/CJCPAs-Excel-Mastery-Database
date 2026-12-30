@@ -1,5 +1,7 @@
 # View Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Control how you see your workbook: views, zoom, windows, and macros**
 
 **Ribbon Access:** Press **Alt+W** to activate View tab

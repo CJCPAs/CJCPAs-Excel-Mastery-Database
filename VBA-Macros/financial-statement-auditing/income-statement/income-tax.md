@@ -1,5 +1,7 @@
 # Income Tax Expense Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Tax Provision Testing** - VBA starting points for auditing income tax expense/benefit per GAAS/GAAP (ASC 740)
 
 ---

@@ -1,5 +1,7 @@
 # Dynamic Array Functions (Excel 2021+, 2024+ and 365)
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Filter, sort, and transform data with spilling arrays**
 
 ## Function Quick Reference

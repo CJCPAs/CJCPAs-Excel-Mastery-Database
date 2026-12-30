@@ -1,5 +1,7 @@
 # INDEX
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Returns the value at a specific row and column position in a range - like GPS coordinates for your data. Often paired with MATCH to create flexible lookups.
 

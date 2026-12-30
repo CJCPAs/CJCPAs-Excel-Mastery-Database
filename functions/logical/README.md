@@ -1,5 +1,7 @@
 # Logical Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **15+ functions for conditional logic, decision-making, and error handling**
 
 ## Quick Navigation

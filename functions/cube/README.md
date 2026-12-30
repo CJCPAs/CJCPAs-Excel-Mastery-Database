@@ -1,5 +1,7 @@
 # Cube Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Work with OLAP cubes and data models**
 
 ## Function Quick Reference

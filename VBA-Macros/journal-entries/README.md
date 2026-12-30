@@ -1,5 +1,7 @@
 # Journal Entry VBA Macros
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **There's a VBA for That!** - Create, validate, and post journal entries with automation
 
 ---

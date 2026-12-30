@@ -1,5 +1,7 @@
 # AVERAGE
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Calculates the arithmetic mean of a group of numbers - adds them all up and divides by how many there are.
 

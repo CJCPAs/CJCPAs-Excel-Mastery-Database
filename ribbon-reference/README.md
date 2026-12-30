@@ -1,5 +1,7 @@
 # Excel Ribbon Reference - Complete UI Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **A searchable guide to the Excel ribbon, tab by tab.** Button names and positions vary by version, platform and update channel.
 
 ---

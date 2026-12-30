@@ -1,5 +1,7 @@
 # 🚀 Quick Reference Guides
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Fast lookup guides for instant help**
 
 ## 📋 Available Quick References

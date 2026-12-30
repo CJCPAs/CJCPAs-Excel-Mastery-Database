@@ -1,5 +1,7 @@
 # Formulas Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Function library, defined names, formula auditing, and calculation options**
 
 **Ribbon Access:** Press **Alt+M** to activate Formulas tab

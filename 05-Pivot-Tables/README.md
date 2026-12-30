@@ -1,5 +1,7 @@
 # 🔄 Pivot Tables - Complete Master Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **PivotTables from basics to advanced techniques**
 
 **Menu note:** in current versions the **Analyze** tab below is labeled **PivotTable Analyze**.

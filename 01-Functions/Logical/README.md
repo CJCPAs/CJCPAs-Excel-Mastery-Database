@@ -1,5 +1,7 @@
 # 🔀 Logical Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Master conditional logic and decision-making with Excel's core logical functions**
 
 ## 📋 Table of Contents

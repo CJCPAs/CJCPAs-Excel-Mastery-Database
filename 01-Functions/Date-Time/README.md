@@ -1,5 +1,7 @@
 # 📅 Date & Time Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **25+ functions for date and time calculations: scheduling, age calculations, and time tracking.** Sample outputs assume today is December 14, 2025 (a Sunday).
 
 ## 📋 Table of Contents

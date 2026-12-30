@@ -1,5 +1,7 @@
 # SUMPRODUCT
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Multiplies corresponding values in multiple arrays together, then adds up all those products. It's incredibly versatile and can act as a powerful conditional calculator.
 

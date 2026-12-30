@@ -1,5 +1,7 @@
 # 📖 Functions A-Z - Complete Alphabetical Index
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Quick alphabetical reference to 517 Excel functions**
 
 [A](#a) | [B](#b) | [C](#c) | [D](#d) | [E](#e) | [F](#f) | [G](#g) | [H](#h) | [I](#i) | [K-L](#k-l) | [M](#m) | [N](#n) | [O-P](#o-p) | [Q-R](#q-r) | [S](#s) | [T](#t) | [U-V](#u-v) | [W-X-Y-Z](#w-x-y-z)

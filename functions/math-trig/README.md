@@ -1,5 +1,7 @@
 # Math & Trigonometry Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **80+ functions for mathematical calculations, rounding operations, and trigonometric computations**
 
 ## Quick Navigation

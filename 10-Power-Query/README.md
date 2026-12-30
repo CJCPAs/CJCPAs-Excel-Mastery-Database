@@ -1,5 +1,7 @@
 # ⚡ Power Query - Complete Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Transform, clean, and combine data from many sources with Excel's built-in ETL tool**
 
 ## 📋 Table of Contents

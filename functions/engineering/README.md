@@ -1,5 +1,7 @@
 # Engineering Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Unit conversions, number systems, and complex numbers**
 
 ## Function Quick Reference

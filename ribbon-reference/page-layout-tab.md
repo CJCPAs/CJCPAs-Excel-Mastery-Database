@@ -1,5 +1,7 @@
 # Page Layout Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Control printing, page setup, themes, and object arrangement**
 
 **Ribbon Access:** Press **Alt+P** to activate Page Layout tab

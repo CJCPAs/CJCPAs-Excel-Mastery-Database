@@ -1,5 +1,7 @@
 # Accounts Payable Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **AP Audit - Search for Unrecorded Liabilities** - VBA starting points for auditing payables per GAAS/GAAP
 
 ---

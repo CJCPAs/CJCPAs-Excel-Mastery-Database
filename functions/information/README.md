@@ -1,5 +1,7 @@
 # Information Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Check cell contents, types, and properties**
 
 ## Function Quick Reference

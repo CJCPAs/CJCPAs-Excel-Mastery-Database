@@ -1,5 +1,7 @@
 # Excel Best Practices
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Write better formulas, organize better workbooks, and work more efficiently**
 
 ---

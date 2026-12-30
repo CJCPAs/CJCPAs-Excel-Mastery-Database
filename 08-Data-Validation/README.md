@@ -1,5 +1,7 @@
 # ✅ Data Validation - Complete Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Control data entry, prevent errors, and ensure data quality with Excel's validation tools**
 
 ## 📋 Table of Contents

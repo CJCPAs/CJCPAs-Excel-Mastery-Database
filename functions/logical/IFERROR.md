@@ -1,5 +1,7 @@
 # IFERROR
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Catches any error in a formula and returns a value you specify instead - like having a safety net that catches you when something goes wrong.
 

@@ -1,5 +1,7 @@
 # COUNT
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Counts how many cells contain numbers - ignores text, blanks, and errors.
 

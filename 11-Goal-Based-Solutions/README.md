@@ -1,5 +1,7 @@
 # 🎯 Goal-Based Solutions Library
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Find solutions by what you want to achieve - 36 common Excel goals with step-by-step instructions**
 
 ## 📋 Table of Contents

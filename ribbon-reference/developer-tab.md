@@ -1,5 +1,7 @@
 # Developer Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **VBA, macros, add-ins, form controls, and XML tools**
 
 **Ribbon Access:** Press **Alt+L** to activate Developer tab

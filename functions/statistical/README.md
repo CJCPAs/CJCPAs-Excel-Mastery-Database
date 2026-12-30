@@ -1,5 +1,7 @@
 # Statistical Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Analyze data with averages, counts, rankings, and distributions**
 
 ## Function Quick Reference

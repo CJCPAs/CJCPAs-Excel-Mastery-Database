@@ -1,5 +1,7 @@
 # Cash & Cash Equivalents Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Cash Audit Helpers** - VBA starting points for cash audit procedures under GAAS/GAAP
 
 ---

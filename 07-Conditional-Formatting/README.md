@@ -1,5 +1,7 @@
 # 🎨 Conditional Formatting - Complete Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Automatically format cells based on their values - make data visual**
 
 ## 📋 Table of Contents

@@ -1,5 +1,7 @@
 # Home Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **The most-used tab: formatting, editing, and essential tools**
 
 **Ribbon Access:** Press **Alt+H** to activate Home tab

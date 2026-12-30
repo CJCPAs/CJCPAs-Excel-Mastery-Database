@@ -1,5 +1,7 @@
 # Revenue Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Revenue Recognition Testing** - Complete VBA for auditing revenue per ASC 606 and GAAS
 
 ---

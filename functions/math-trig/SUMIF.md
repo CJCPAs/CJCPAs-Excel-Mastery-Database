@@ -1,5 +1,7 @@
 # SUMIF
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Adds up only the numbers that meet a specific condition you set - like saying "add all sales, but only from the North region."
 

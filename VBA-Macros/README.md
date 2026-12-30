@@ -1,5 +1,7 @@
 # VBA Macros for Public Accounting
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../README.md#important-disclaimer).*
+
 ## There's a VBA for That!
 
 > **Ready-to-copy-paste VBA code for accountants, auditors, and finance professionals**

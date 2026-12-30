@@ -1,5 +1,7 @@
 # FILTER
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Returns only the rows (or columns) from a range that meet your specified conditions - like using a coffee filter to keep only what you want.
 

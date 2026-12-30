@@ -1,5 +1,7 @@
 # Cost of Goods Sold Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **COGS Testing** - VBA starting points for auditing cost of goods sold per GAAS/GAAP
 
 ---

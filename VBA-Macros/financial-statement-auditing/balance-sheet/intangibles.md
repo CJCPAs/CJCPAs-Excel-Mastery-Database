@@ -1,5 +1,7 @@
 # Intangible Assets Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Intangibles Testing** - VBA starting points for auditing goodwill and other intangible assets per GAAS/GAAP (ASC 350)
 
 ---

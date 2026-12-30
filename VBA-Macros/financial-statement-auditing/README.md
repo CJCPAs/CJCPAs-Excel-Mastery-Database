@@ -1,5 +1,7 @@
 # Financial Statement Auditing Through VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Audit Smarter, Not Harder** - VBA starting points to support financial statement audit work under **GAAS** and **GAAP**
 
 ---

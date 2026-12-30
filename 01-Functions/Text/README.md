@@ -1,5 +1,7 @@
 # 📝 Text Functions
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **Key functions for text manipulation, formatting, and data cleaning**
 
 ## 📋 Table of Contents

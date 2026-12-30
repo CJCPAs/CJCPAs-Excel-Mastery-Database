@@ -1,5 +1,7 @@
 # Prepaid Expenses & Other Assets Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Prepaids Testing** - VBA starting points for auditing prepaid expenses per GAAS/GAAP
 
 ---

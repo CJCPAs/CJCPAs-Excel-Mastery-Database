@@ -1,5 +1,7 @@
 # Help Tab - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Get help, training, feedback, and support**
 
 ---

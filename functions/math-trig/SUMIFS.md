@@ -1,5 +1,7 @@
 # SUMIFS
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Adds up numbers that meet multiple conditions at once - like saying "add all sales from the North region AND from January AND over $100."
 

@@ -4,6 +4,8 @@
 
 Free reference for accountants, auditors, finance staff, and anyone learning Excel. It covers functions, task-based solutions, Excel features, and VBA macros for accounting work.
 
+> **⚠️ Educational use only.** This is not professional advice and does not create a client relationship. It was written or edited with AI assistance, may contain errors, and is provided "as is." Back up your file before you run any macro. Not affiliated with Microsoft. See the [full disclaimer](#important-disclaimer).
+
 - **New to Excel:** start with the [Beginner learning path](#beginner).
 - **You have a task in mind:** go to the [Solutions Library](#solutions-library).
 - **You know the function name:** use the [A-Z index](./13-Quick-Reference/Functions-A-Z.md).
@@ -214,6 +216,40 @@ Source for the function rows: [Microsoft, Excel functions (alphabetical)](https:
 - [A-Z Function Index](./13-Quick-Reference/Functions-A-Z.md) — Find any function
 - [Solutions Library](./solutions/) — Find by task
 - [Quick Reference](./13-Quick-Reference/) — Cheat sheets
+
+---
+
+## Important Disclaimer
+
+**THIS DATABASE IS FOR INFORMATIONAL AND EDUCATIONAL PURPOSES ONLY.**
+
+**Not Professional Advice:** This database is not accounting, auditing, tax, legal, or technical advice, and it does not replace a professional who knows your facts.
+
+**AI-Assisted Content:** Parts of this database were written or edited with the help of artificial intelligence (AI). AI can produce statements that sound right and are wrong. Do not assume a licensed professional has checked every statement. The macros and formulas were not all run in Excel before publication.
+
+**No Professional Relationship:** Reading, downloading, or using this database, opening an issue, or suggesting a change does not create a CPA-client, attorney-client, or any other professional relationship with the authors, contributors, or any firm associated with them. Replies to issues are general information too. Professional services are provided only under a signed engagement letter. That letter governs those services, and nothing here changes it.
+
+**Macros and Formulas:** Macros can change or delete data, and most macro changes cannot be undone. Back up your file, read the code, and test it on a copy with made-up data. Follow your organization's security policy before you enable macros. Check every result against your source records.
+
+**Audit and Accounting Macros:** These are examples. Running one is not an audit procedure on its own and does not show that work complied with professional standards.
+
+**Accuracy Not Guaranteed:** The content may be incomplete, out of date, or wrong, and features vary by Excel version.
+
+**Your Responsibility:** You are responsible for deciding whether this content fits your situation and for how you use it.
+
+**No Warranty:** This database, including its templates, examples, formulas, and files, is provided **"AS IS" and "AS AVAILABLE," WITHOUT WARRANTY OF ANY KIND**, express or implied, including any implied warranty of merchantability, fitness for a particular purpose, accuracy, or non-infringement.
+
+**Limitation of Liability:** **TO THE FULLEST EXTENT PERMITTED BY LAW, THE AUTHORS, CONTRIBUTORS, PUBLISHERS, AND ANY FIRM OR ORGANIZATION ASSOCIATED WITH THEM ARE NOT LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOST PROFITS, LOST DATA, TAXES, PENALTIES, OR INTEREST, ARISING FROM THIS DATABASE OR ITS USE. THIS APPLIES WHATEVER THE LEGAL THEORY, INCLUDING NEGLIGENCE**, and even if they were told such damages were possible. Some places do not allow some of these limits, so part of this may not apply to you. If one part cannot be enforced, the rest still applies.
+
+**Examples:** Unless a source is cited, the companies, people, and amounts in examples are invented for teaching.
+
+**Not Affiliated:** This is an independent resource. It is not affiliated with, endorsed by, or sponsored by Microsoft, the AICPA, or any other organization or vendor mentioned in it. Product and organization names belong to their owners and are used only to identify them. Microsoft and Excel are trademarks of the Microsoft group of companies.
+
+**Do Not Post Confidential Information:** Issues and pull requests can be read by others. Do not include client data, personal information, or login details. Nothing you post here is confidential or privileged.
+
+**Outside Links:** Links are for convenience. We do not control or endorse those sites, and their content can change.
+
+**If you do not agree with this disclaimer, please do not use this database.**
 
 ---
 

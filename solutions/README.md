@@ -1,5 +1,7 @@
 # Goal-Based Solutions Library
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Find solutions by what you want to accomplish - a task-based index**
 
 ## How to Use This Library

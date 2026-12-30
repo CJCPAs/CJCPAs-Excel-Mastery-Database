@@ -1,5 +1,7 @@
 # Excel Options - Complete Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **The main settings in File → Options. Names and defaults vary by version and by your organization's policies**
 
 Access: **File → Options** or **Alt+F, T**

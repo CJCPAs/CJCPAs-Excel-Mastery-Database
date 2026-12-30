@@ -1,5 +1,7 @@
 # SUM
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Adds up all the numbers you give it - like having a calculator that instantly totals any list of values you point to.
 

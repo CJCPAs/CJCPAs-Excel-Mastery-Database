@@ -1,5 +1,7 @@
 # Financial Statements VBA Macros
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 > **There's a VBA for That!** - Generate balance sheets, income statements, and financial analyses
 
 ---

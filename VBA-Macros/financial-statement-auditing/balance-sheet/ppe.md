@@ -1,5 +1,7 @@
 # Property, Plant & Equipment Audit VBA
 
+*Educational only, provided "as is." Not professional advice. Back up your file before you run a macro. See the [full disclaimer](../../../README.md#important-disclaimer).*
+
 > **Fixed Assets Testing** - VBA starting points for auditing PP&E per GAAS/GAAP (ASC 360)
 
 ---

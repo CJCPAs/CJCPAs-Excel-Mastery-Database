@@ -1,5 +1,7 @@
 # Functions Reference
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Browse Excel functions by category**
 
 Know the function's name? Use the [A-Z index](../13-Quick-Reference/Functions-A-Z.md) (517 functions). Know only the task? Use the [Solutions Library](../solutions/README.md).

@@ -1,5 +1,7 @@
 # VLOOKUP
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Searches for a value in the first column of a table, then returns a value from any column in that same row. Think of it like looking up a person's name in a phone book and getting their phone number.
 

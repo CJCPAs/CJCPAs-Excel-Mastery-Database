@@ -1,5 +1,7 @@
 # ⌨️ Excel Keyboard Shortcuts - Complete Master Guide
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../README.md#important-disclaimer).*
+
 > **Keyboard shortcuts for Windows and Mac.** US keyboard layout. Mac keys vary with macOS settings and Excel version, so test them; Microsoft keeps the [official list](https://support.microsoft.com/en-us/accessibility/excel/keyboard-shortcuts-in-excel).
 
 ## 📋 Table of Contents

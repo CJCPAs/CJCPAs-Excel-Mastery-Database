@@ -1,5 +1,7 @@
 # MATCH
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Finds the position of a value in a list and tells you what row or column number it's in. Like finding what page number a word appears on in a book's index.
 

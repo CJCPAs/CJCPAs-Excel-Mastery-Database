@@ -1,5 +1,7 @@
 # XLOOKUP
 
+*Educational only, provided "as is." Not professional advice. See the [full disclaimer](../../README.md#important-disclaimer).*
+
 ## What It Does (Plain English)
 Searches for a value anywhere in a column (or row), then returns a corresponding value from another column (or row). It's the modern, powerful replacement for VLOOKUP that can look in any direction.
 
